@@ -1249,7 +1249,7 @@ function renderQbank() {
   if (!panel || !list) return;
   if (!qbankItems.length) { panel.classList.add('hidden'); return; }
   panel.classList.remove('hidden');
-  if (count) count.textContent = qbankItems.length + ' questions';
+  if (count) count.textContent = qbankItems.length === 1 ? 'سؤال واحد' : (qbankItems.length + ' أسئلة');
   const bySection = {};
   qbankItems.forEach(q => { (bySection[q.section] = bySection[q.section] || []).push(q); });
   let html = '';
