@@ -140,16 +140,6 @@ tailwind.config = {
   </div>
 </div>
 
-<!-- TEACHER DASHBOARD (same page) -->
-<div id="teacher-shell" class="hidden fixed inset-0 z-[110] bg-slate-50 flex flex-col">
-  <div class="flex items-center justify-between gap-2 px-3 py-2 bg-white border-b border-slate-200">
-    <span class="text-sm font-bold text-slate-900 ar">لوحة المدرس</span>
-    <button type="button" onclick="closeTeacherPanel()"
-      class="px-3 py-1.5 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 ar">رجوع</button>
-  </div>
-  <iframe id="teacher-frame" title="Teacher dashboard" class="flex-1 w-full border-0 bg-white"></iframe>
-</div>
-
 <!-- MAIN APPLICATION -->
 <div id="app-shell" class="min-h-screen flex flex-col locked-hide">
 
@@ -1059,7 +1049,7 @@ async function submitTeacherPass() {
     if (data && data.ok) {
       try { sessionStorage.setItem(TEACHER_KEY_STORAGE, pass); } catch (e) {}
       input.value = '';
-      openTeacherPanel();
+      window.location.href = 'teacher.html';
     } else {
       showTeacherError('كلمة السر غير صحيحة. جرّب تاني.');
     }
@@ -1069,23 +1059,6 @@ async function submitTeacherPass() {
     btn.disabled = false;
     btn.textContent = oldLabel || 'دخول';
   }
-}
-
-function openTeacherPanel() {
-  const shell = document.getElementById('teacher-shell');
-  const frame = document.getElementById('teacher-frame');
-  frame.src = 'teacher.html?embed=1&t=' + Date.now();
-  shell.classList.remove('hidden');
-}
-
-function closeTeacherPanel() {
-  document.getElementById('teacher-shell').classList.add('hidden');
-  const frame = document.getElementById('teacher-frame');
-  if (frame) frame.src = 'about:blank';
-  try { sessionStorage.removeItem(TEACHER_KEY_STORAGE); } catch (e) {}
-  const input = document.getElementById('teacher-pass-input');
-  if (input) input.value = '';
-  setSigninRole('student');
 }
 
 function lockApp(msg) {
