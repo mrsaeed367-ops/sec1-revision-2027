@@ -158,6 +158,16 @@
   }
   .est-tag { font-size: 11px; color: #B45309; background: #FEF3C7; padding: 1px 6px; border-radius: 4px; }
   .empty-state { text-align: center; padding: 36px 16px; color: #64748B; font-size: 13px; }
+  .q-row { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+  .q-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .q-act { min-height: 42px; padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .q-act-edit { border: 1px solid #1D4ED8; background: #EFF6FF; color: #1D4ED8; }
+  .q-act-del { border: 1px solid #FECACA; background: #FEF2F2; color: #B91C1C; }
+  @media (max-width: 640px) {
+    .q-row { flex-direction: column; align-items: stretch; }
+    .q-actions { width: 100%; }
+    .q-act { flex: 1; }
+  }
 </style>
 </head>
 <body>
@@ -709,14 +719,14 @@ async function qLoad() {
       return;
     }
     list.innerHTML = qState.items.map(q => `
-      <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border-top:1px solid #F1F5F9;padding:10px 0;">
-        <div style="min-width:0;">
-          <div style="font-weight:600;color:#0F172A;">${esc(q.question)}</div>
-          <div style="font-size:11px;color:#64748B;margin-top:3px;">${esc(q.section)} · ${esc(q.type)} · answer ${esc(q.answer)} · ${esc(q.id)}</div>
+      <div class="q-row" style="border-top:1px solid #F1F5F9;padding:12px 0;">
+        <div class="q-text" style="min-width:0;">
+          <div style="font-weight:600;color:#0F172A;line-height:1.5;">${esc(q.question)}</div>
+          <div style="font-size:11px;color:#64748B;margin-top:4px;">${esc(q.section)} · ${esc(q.type)} · ${esc(q.answer)} · ${esc(q.id)}</div>
         </div>
-        <div style="display:flex;gap:6px;flex-shrink:0;">
-          <button type="button" data-qedit="${esc(q.id)}" style="padding:5px 10px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;font-size:12px;cursor:pointer;">Edit</button>
-          <button type="button" data-qdel="${esc(q.id)}" style="padding:5px 10px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;font-size:12px;cursor:pointer;">Delete</button>
+        <div class="q-actions">
+          <button type="button" data-qedit="${esc(q.id)}" class="q-act q-act-edit">تعديل</button>
+          <button type="button" data-qdel="${esc(q.id)}" class="q-act q-act-del">حذف</button>
         </div>
       </div>
     `).join("");
@@ -767,7 +777,7 @@ document.getElementById("q-list").addEventListener("click", async e => {
   const delBtn = e.target.closest("[data-qdel]");
   if (delBtn) {
     const id = delBtn.getAttribute("data-qdel");
-    if (!confirm("Delete this question?")) return;
+    if (!confirm("متأكد إنك عايز تحذف السؤال ده؟ مش هينفع ترجعه.")) return;
     const data = await qApi({ action: "delete_question", id: id });
     if (data && data.ok) qLoad();
     else alert((data && data.message) || "Not deleted.");
