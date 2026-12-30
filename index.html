@@ -845,6 +845,40 @@ function getOrCreateDeviceId() {
   }
 }
 
+function getHardwareId() {
+  try {
+    var parts = [];
+    parts.push((screen.width || 0) + 'x' + (screen.height || 0));
+    parts.push(String(window.devicePixelRatio || 1));
+    parts.push(navigator.platform || '');
+    var ua = navigator.userAgent || '';
+    var os = (ua.match(/\(([^)]+)\)/) || ['', ''])[1] || '';
+    parts.push(os);
+    parts.push(navigator.language || '');
+    try { parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e1) { parts.push(''); }
+    var gl = '';
+    try {
+      var c = document.createElement('canvas');
+      var g = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (g) {
+        var dbg = g.getExtension('WEBGL_debug_renderer_info');
+        if (dbg) gl = g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '';
+        if (!gl) gl = g.getParameter(g.RENDERER) || '';
+      }
+    } catch (e2) {}
+    parts.push(gl);
+    var raw = parts.join('|');
+    var h = 2166136261;
+    for (var i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'hw-' + (h >>> 0).toString(36) + '-' + raw.length.toString(36);
+  } catch (e) {
+    return '';
+  }
+}
+
 function getDeviceInfo() {
   try { return (navigator.userAgent || '').slice(0, 160); } catch (e) { return ''; }
 }
@@ -1061,6 +1095,7 @@ async function handleAccessSubmit(e) {
     action: 'login',
     device: device,
     deviceInfo: getDeviceInfo(),
+    hw: getHardwareId(),
     score: getScoreSummary(),
     section: state.tab
   };
@@ -1142,6 +1177,7 @@ async function initAccessGate() {
       token: savedToken,
       device: getOrCreateDeviceId(),
       deviceInfo: getDeviceInfo(),
+      hw: getHardwareId(),
       score: getScoreSummary(),
       section: state.tab
     }, 12000);
