@@ -367,6 +367,10 @@ tailwind.config = {
               <iframe id="avp-frame" class="absolute inset-0 w-full h-full" src="" title="شرح الجرامر بالفيديو" allow="autoplay; fullscreen" allowfullscreen frameborder="0"></iframe>
               <video id="avp-video" class="absolute inset-0 w-full h-full hidden bg-black" controls playsinline preload="none" poster=""></video>
             </div>
+            <button type="button" id="avp-fs" onclick="fullscreenAhmedVideo()" class="w-full flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded-md border border-brand-600 bg-brand-50 text-brand-700 font-semibold">
+              <span aria-hidden="true">&#9974;</span>
+              <span>شاهد بالحجم الكامل</span>
+            </button>
           </div>
 
           <div id="ahmed-video-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -1107,6 +1111,26 @@ function closeSectionVideo(key) {
   const frame = document.getElementById('svp-' + key + '-frame');
   if (frame) frame.src = '';
   if (wrap) wrap.classList.add('hidden');
+}
+
+function fullscreenAhmedVideo() {
+  const vid = document.getElementById('avp-video');
+  const frame = document.getElementById('avp-frame');
+  const native = vid && !vid.classList.contains('hidden');
+  const target = native ? vid : frame;
+  if (!target) return;
+  try {
+    if (target.requestFullscreen) target.requestFullscreen();
+    else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+    else if (target.webkitEnterFullscreen) target.webkitEnterFullscreen();
+  } catch (e) {}
+  /* landscape only where the phone allows it inside fullscreen; otherwise the phone decides */
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      const p = screen.orientation.lock('landscape');
+      if (p && p.catch) p.catch(function () {});
+    }
+  } catch (e) {}
 }
 
 function closeAhmedVideo() {
