@@ -1320,7 +1320,7 @@ async function handleAccessSubmit(e) {
   if (span) span.textContent = '...';
 
   try {
-    const data = await callApi(payload, 12000);
+    const data = await callApi(payload, 20000);
     if (data && data.ok && data.token) {
       try {
         localStorage.setItem(STORAGE_TOKEN_KEY, data.token);
@@ -1371,7 +1371,7 @@ async function initAccessGate() {
       hwc: getHardwareCore(),
       score: getScoreSummary(),
       section: state.tab
-    }, 12000);
+    }, 20000);
     if (data && data.ok) {
       try {
         localStorage.setItem(STORAGE_TOKEN_KEY, data.token || savedToken);
