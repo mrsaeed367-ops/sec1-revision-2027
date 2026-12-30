@@ -221,7 +221,8 @@ tailwind.config = {
       <!-- SECTION TABS -->
       <div class="relative -mb-px">
         <nav id="section-tabs-nav" class="flex items-center gap-6 overflow-x-auto text-xs sm:text-sm pr-8">
-          <button onclick="switchTab('vocab')" id="tab-vocab" class="nav-tab active whitespace-nowrap py-3">Vocabulary <span class="text-slate-400 text-xs ml-0.5">100</span></button>
+          <button onclick="switchTab('overview')" id="tab-overview" class="nav-tab active whitespace-nowrap py-3">نظرة عامة</button>
+          <button onclick="switchTab('vocab')" id="tab-vocab" class="nav-tab whitespace-nowrap py-3">Vocabulary <span class="text-slate-400 text-xs ml-0.5">100</span></button>
           <button onclick="switchTab('grammar')" id="tab-grammar" class="nav-tab whitespace-nowrap py-3">Grammar <span class="text-slate-400 text-xs ml-0.5">50</span></button>
           <button onclick="switchTab('rewrite')" id="tab-rewrite" class="nav-tab whitespace-nowrap py-3">Rewrite <span class="text-slate-400 text-xs ml-0.5">36</span></button>
           <button onclick="switchTab('hamlet')" id="tab-hamlet" class="nav-tab whitespace-nowrap py-3">Hamlet <span class="text-slate-400 text-xs ml-0.5">I–III</span></button>
@@ -247,8 +248,35 @@ tailwind.config = {
       <div id="qbank-list" class="space-y-3"></div>
     </div>
 
+    <!-- OVERVIEW / MY PROGRESS -->
+    <section id="sec-overview" class="space-y-4">
+      <div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">My Progress</h1>
+            <p class="ar text-xs text-slate-500 mt-0.5">شوف انت خلصت قد إيه، وكمّل من المكان اللي وقفت فيه.</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-2xl font-bold text-slate-900"><span id="ov-pct">0%</span></div>
+            <div class="text-[11px] text-slate-500"><span id="ov-done">0</span> / <span id="ov-total">0</span></div>
+          </div>
+        </div>
+        <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+          <div id="ov-bar" class="h-full rounded-full bg-slate-900 transition-all" style="width:0%"></div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <button onclick="goContinue()" id="ov-continue" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">كمّل من هنا</button>
+          <span id="ov-next-label" class="ar text-[11px] text-slate-500"></span>
+        </div>
+      </div>
+      <div id="ov-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+        <p class="ar text-[11px] text-slate-600 leading-relaxed">التقدّم بيتحسب من الأسئلة اللي حلتها وبيتحفظ على جهازك.</p>
+      </div>
+    </section>
+
     <!-- VOCABULARY -->
-    <section id="sec-vocab" class="space-y-5">
+    <section id="sec-vocab" class="hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <h1 class="text-xl font-bold text-slate-900">Vocabulary Practice</h1>
@@ -669,6 +697,10 @@ tailwind.config = {
         </div>
         <div id="feedback-done" class="hidden ar text-xs text-emerald-700 font-semibold">شكراً — وصلنا تقييمك.</div>
       </div>
+    <div id="section-nav" class="hidden mt-7 items-center justify-between gap-2 border-t border-slate-200 pt-4">
+      <button id="secnav-prev" onclick="gotoAdjacent(-1)" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">&larr; Previous</button>
+      <button id="secnav-next" onclick="gotoAdjacent(1)" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">Next &rarr;</button>
+    </div>
   </main>
 
   <!-- FOOTER -->
@@ -700,7 +732,8 @@ const STORAGE_NAME_KEY = "ae_sec1_2027_student_name";
 let loginMode = "code";
 
 let state = {
-  tab: 'vocab',
+  tab: 'overview',
+  done: {},
   accent: 'en-GB',
   speed: 1.0,
   mode: { vocab: 'quiz', grammar: 'quiz' },
@@ -717,11 +750,12 @@ try {
   if (saved) {
     const parsed = JSON.parse(saved);
     if (parsed && parsed.answers) state.answers = { ...state.answers, ...parsed.answers };
+    if (parsed && parsed.done) state.done = { ...state.done, ...parsed.done };
   }
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem('sec1_ae_2027_state', JSON.stringify({ answers: state.answers })); } catch (e) {}
+  try { localStorage.setItem('sec1_ae_2027_state', JSON.stringify({ answers: state.answers, done: state.done })); } catch (e) {}
 }
 
 function escapeHtml(s) {
@@ -769,12 +803,13 @@ function updateGlobalScore() {
   });
   document.getElementById('global-score').textContent = correct;
   document.getElementById('global-answered').textContent = answered;
+  try { renderOverview(); updateProgressUI(); } catch (e) {}
   sendProgressPing(0);
 }
 
 function switchTab(tab) {
   state.tab = tab;
-  ['vocab','grammar','rewrite','hamlet','poetry','exam'].forEach(t => {
+  TAB_ORDER.forEach(t => {
     document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
     document.getElementById('tab-' + t).classList.toggle('active', t === tab);
   });
@@ -783,6 +818,7 @@ function switchTab(tab) {
     activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  try { updateSectionNav(); if (tab === 'overview') renderOverview(); } catch (e) {}
   sendProgressPing(0);
 }
 
@@ -1597,6 +1633,7 @@ function unlockApp(label, studentName) {
     badge.classList.remove('hidden');
   }
   startProgressTracking(activeToken);
+  try { renderOverview(); updateProgressUI(); switchTab(state.tab || 'overview'); } catch (e) {}
   requestAnimationFrame(updateTabScrollHint);
   loadServerQuestions();
 }
@@ -2335,6 +2372,152 @@ function updateTabScrollHint() {
   updateTabScrollHint();
 })();
 
+
+/* ---------------- student overview & progress ---------------- */
+const TAB_ORDER = ['overview','vocab','grammar','rewrite','hamlet','poetry','exam'];
+const TAB_LABEL = { overview:'Overview', vocab:'Vocabulary', grammar:'Grammar', rewrite:'Rewrite', hamlet:'Hamlet', poetry:'Poetry', exam:'Model Exam' };
+const OV_AR = { overview:'', vocab:'المفردات', grammar:'القواعد', rewrite:'إعادة الصياغة', hamlet:'هاملت', poetry:'القصيدة', exam:'نموذج الامتحان' };
+
+function countAnswered(buckets) {
+  let n = 0;
+  buckets.forEach(function (k) { n += Object.keys(state.answers[k] || {}).length; });
+  return n;
+}
+function hamletQaTotal() {
+  return ['act1','act2','act3'].reduce(function (s, a) {
+    return s + ((DATA.hamlet[a] && DATA.hamlet[a].qa) ? DATA.hamlet[a].qa.length : 0);
+  }, 0);
+}
+function poetryTotal() {
+  let n = 0;
+  ((DATA.poetry && DATA.poetry.parts) || []).forEach(function (p) { n += (p.questions || []).length; });
+  if (DATA.poetry && DATA.poetry.rhyme_question) n += 1;
+  return n;
+}
+function ovStats() {
+  const rewriteOpened = Object.keys(state.rewriteOpen || {}).length;
+  return [
+    { key: 'vocab',   total: DATA.vocab.length,   done: countAnswered(['vocab']) },
+    { key: 'grammar', total: DATA.grammar.length, done: countAnswered(['grammar']) },
+    { key: 'rewrite', total: DATA.rewrite.length, done: Math.min(rewriteOpened, DATA.rewrite.length) },
+    { key: 'hamlet',  total: 1, done: state.done && state.done.hamlet ? 1 : 0, manual: true },
+    { key: 'poetry',  total: poetryTotal(), done: countAnswered(['poem1','poem2','poem_rhyme']) },
+    { key: 'exam',    total: DATA.model_exam.paper1.reading.questions.length + DATA.model_exam.paper2.mcq.length,
+      done: countAnswered(['exam_r','exam_p2']) }
+  ];
+}
+function renderOverview() {
+  const rows = ovStats();
+  const total = rows.reduce(function (s, r) { return s + r.total; }, 0);
+  const done = rows.reduce(function (s, r) { return s + r.done; }, 0);
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const setTxt = function (id, v) { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setTxt('ov-pct', pct + '%');
+  setTxt('ov-done', arabicDigits(done));
+  setTxt('ov-total', arabicDigits(total));
+  const bar = document.getElementById('ov-bar');
+  if (bar) bar.style.width = pct + '%';
+
+  const grid = document.getElementById('ov-grid');
+  if (grid) {
+    grid.innerHTML = rows.map(function (r) {
+      const p = r.total ? Math.round((r.done / r.total) * 100) : 0;
+      const finished = r.total > 0 && r.done >= r.total;
+      const started = r.done > 0;
+      const chip = finished ? 'خلصت ✓' : (started ? p + '%' : 'لسه ما بدأتش');
+      const chipCls = finished ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : (started ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200');
+      const counter = r.manual
+        ? (finished ? 'اتقرا ✓' : 'لسه ما اتقراش')
+        : (arabicDigits(r.done) + ' من ' + arabicDigits(r.total));
+      const cta = finished ? 'راجع' : (started ? 'كمّل' : 'ابدأ');
+      const manualBtn = r.manual
+        ? '<button onclick="event.stopPropagation();toggleHamletDone()" class="self-start text-[11px] font-semibold px-2.5 py-1 rounded-md border ' +
+          (finished ? 'border-slate-200 text-slate-500' : 'border-emerald-200 text-emerald-700 bg-emerald-50') + '">' +
+          (finished ? 'شيل العلامة' : 'علّم إن الفصل اتقرا') + '</button>'
+        : '';
+      return '<div onclick="switchTab(\'' + r.key + '\')" role="button" tabindex="0" class="cursor-pointer bg-white rounded-lg border ' +
+        (finished ? 'border-emerald-200' : 'border-slate-200') + ' p-4 hover:border-slate-300 transition flex flex-col gap-2.5">' +
+        '<div class="flex items-start justify-between gap-2"><div>' +
+        '<div class="text-sm font-bold text-slate-900">' + TAB_LABEL[r.key] + '</div>' +
+        '<div class="ar text-[11px] text-slate-500 mt-0.5">' + OV_AR[r.key] + '</div></div>' +
+        '<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded border ' + chipCls + '">' + chip + '</span></div>' +
+        '<div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ' +
+        (finished ? 'bg-emerald-500' : 'bg-slate-900') + '" style="width:' + p + '%"></div></div>' +
+        '<div class="flex items-center justify-between text-[11px] text-slate-500"><span>' + counter + '</span>' +
+        '<span class="font-semibold text-slate-900">' + cta + ' &rarr;</span></div>' + manualBtn + '</div>';
+    }).join('');
+  }
+
+  const nextRow = rows.filter(function (r) { return r.done < r.total; })[0];
+  const lbl = document.getElementById('ov-next-label');
+  if (lbl) lbl.textContent = nextRow ? ('التالي: ' + OV_AR[nextRow.key]) : 'خلصت كل حاجة 🎉';
+}
+function goContinue() {
+  const rows = ovStats();
+  const nextRow = rows.filter(function (r) { return r.done < r.total; })[0];
+  switchTab(nextRow ? nextRow.key : 'vocab');
+}
+function toggleHamletDone() {
+  state.done.hamlet = !(state.done && state.done.hamlet);
+  saveState();
+  renderOverview();
+  updateProgressUI();
+}
+function updateProgressUI() {
+  ovStats().forEach(function (r) {
+    const btn = document.getElementById('tab-' + r.key);
+    const finished = r.total > 0 && r.done >= r.total;
+    if (btn) {
+      let tick = btn.querySelector('.tab-done');
+      if (finished && !tick) {
+        tick = document.createElement('span');
+        tick.className = 'tab-done text-emerald-600 text-[11px] ml-1';
+        tick.textContent = '✓';
+        btn.appendChild(tick);
+      } else if (!finished && tick) {
+        tick.remove();
+      }
+    }
+    const line = document.getElementById('prog-' + r.key);
+    if (line) {
+      line.textContent = r.manual
+        ? (finished ? 'اتقرا ✓' : 'لسه ما اتقراش')
+        : (arabicDigits(r.done) + ' / ' + arabicDigits(r.total) + ' سؤال');
+    }
+  });
+}
+function updateSectionNav() {
+  const nav = document.getElementById('section-nav');
+  if (!nav) return;
+  const idx = TAB_ORDER.indexOf(state.tab);
+  const onSection = idx > 0;
+  nav.classList.toggle('hidden', !onSection);
+  nav.classList.toggle('flex', onSection);
+  const prev = document.getElementById('secnav-prev');
+  const next = document.getElementById('secnav-next');
+  if (prev) { prev.disabled = idx <= 1; prev.textContent = idx > 1 ? '\u2190 ' + TAB_LABEL[TAB_ORDER[idx - 1]] : '\u2190'; }
+  if (next) { next.disabled = idx >= TAB_ORDER.length - 1; next.textContent = idx < TAB_ORDER.length - 1 ? TAB_LABEL[TAB_ORDER[idx + 1]] + ' \u2192' : '\u2192'; }
+}
+function gotoAdjacent(dir) {
+  const idx = TAB_ORDER.indexOf(state.tab);
+  const target = TAB_ORDER[idx + dir];
+  if (target) switchTab(target);
+}
+function mountSectionProgress() {
+  ['vocab','grammar','rewrite','hamlet','poetry','exam'].forEach(function (k) {
+    const sec = document.getElementById('sec-' + k);
+    if (!sec) return;
+    const h = sec.querySelector('h1');
+    if (!h || document.getElementById('prog-' + k)) return;
+    const div = document.createElement('div');
+    div.id = 'prog-' + k;
+    div.className = 'text-[11px] font-semibold text-slate-500 mt-1';
+    h.parentNode.appendChild(div);
+  });
+}
+
+
 initAccessGate();
 initGrammarFilters();
 renderAhmedVideos();
@@ -2346,6 +2529,10 @@ renderHamlet();
 renderPoetry();
 mountSectionVideos();
 renderExam();
+mountSectionProgress();
+renderOverview();
+updateProgressUI();
+updateSectionNav();
 updateGlobalScore();
 </script>
 <script>
