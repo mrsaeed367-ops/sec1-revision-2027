@@ -81,7 +81,7 @@ tailwind.config = {
         <p class="ar text-xs text-slate-500">ادخل بكود التفعيل، أو بالإيميل والباسورد. الحساب بيفتح على جهاز واحد بس في نفس الوقت.</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+      <div id="login-mode-row" class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
         <button id="mode-code-btn" type="button" onclick="setLoginMode('code')"
           class="py-2 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">كود التفعيل</button>
         <button id="mode-pass-btn" type="button" onclick="setLoginMode('pass')"
@@ -115,6 +115,23 @@ tailwind.config = {
           <span>Continue</span>
         </button>
       </form>
+
+      <div id="panel-name" class="hidden space-y-3">
+        <div class="space-y-1">
+          <h2 class="ar text-sm font-semibold text-slate-900">اسم الطالب</h2>
+          <p class="ar text-xs text-slate-500">اكتب اسمك الحقيقي زي ما هو في المدرسة. ده مش اسم مستخدم — المستر بيشوف الاسم عشان يعرف مين فتح الكود.</p>
+        </div>
+        <div>
+          <label for="access-name-input" class="block text-xs font-medium text-slate-700 mb-1.5 ar">اسم الطالب</label>
+          <input id="access-name-input" type="text" autocomplete="name" spellcheck="false" placeholder="مثال: أحمد محمد علي"
+            class="ar w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-sm text-slate-900" />
+        </div>
+        <div id="access-name-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium ar"></div>
+        <button id="access-name-btn" type="button" onclick="submitStudentName()"
+          class="ar w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">دخول</button>
+        <button id="access-name-skip" type="button" onclick="skipStudentName()"
+          class="ar hidden w-full py-2 rounded-lg border border-slate-300 text-slate-600 font-medium text-xs">دخول بدون حفظ الاسم</button>
+      </div>
       </div>
 
       <div id="panel-teacher" class="hidden space-y-3">
@@ -595,6 +612,40 @@ tailwind.config = {
       </div>
       <div id="exam-container" class="space-y-5"></div>
     </section>
+
+      <!-- FEEDBACK STRIP -->
+      <div id="feedback-strip" class="mt-10 pt-4 border-t border-slate-200">
+        <div id="feedback-collapsed" class="flex items-center justify-between gap-3 flex-wrap">
+          <p class="ar text-xs text-slate-500">لو حابب، قيّم التطبيق وسيب ملاحظة تساعد المستر يظبطه.</p>
+          <button type="button" onclick="openFeedback()" class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50">
+            <span class="text-amber-500">★</span><span class="ar">قيّم التطبيق</span>
+          </button>
+        </div>
+        <div id="feedback-panel" class="hidden rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="ar text-sm font-semibold text-slate-900">إيه رأيك في التطبيق؟</h3>
+            <button type="button" onclick="closeFeedback()" class="ar text-xs px-2.5 py-1 rounded-md border border-slate-300 bg-white text-slate-600 font-medium">إلغاء</button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="ar text-xs font-medium text-slate-700">كام نجمة من ٥؟</div>
+            <div id="fb-stars" class="flex items-center gap-1" dir="ltr">
+              <button type="button" data-star="1" onclick="setFeedbackStars(1)" class="fb-star text-2xl leading-none text-slate-300 transition" aria-label="1 star">★</button>
+              <button type="button" data-star="2" onclick="setFeedbackStars(2)" class="fb-star text-2xl leading-none text-slate-300 transition" aria-label="2 stars">★</button>
+              <button type="button" data-star="3" onclick="setFeedbackStars(3)" class="fb-star text-2xl leading-none text-slate-300 transition" aria-label="3 stars">★</button>
+              <button type="button" data-star="4" onclick="setFeedbackStars(4)" class="fb-star text-2xl leading-none text-slate-300 transition" aria-label="4 stars">★</button>
+              <button type="button" data-star="5" onclick="setFeedbackStars(5)" class="fb-star text-2xl leading-none text-slate-300 transition" aria-label="5 stars">★</button>
+            </div>
+          </div>
+          <div>
+            <label for="fb-comment" class="block text-xs font-medium text-slate-700 mb-1.5 ar">إيه اللي ممكن يتحسن؟ <span class="text-slate-400 font-normal">(اختياري)</span></label>
+            <textarea id="fb-comment" rows="2" maxlength="500" class="ar w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-sm" placeholder="اكتب هنا لو حابب... (اختياري)"></textarea>
+          </div>
+          <div id="fb-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium ar"></div>
+          <button type="button" onclick="submitFeedback()" id="fb-submit"
+            class="ar w-full py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">إرسال التقييم</button>
+        </div>
+        <div id="feedback-done" class="hidden ar text-xs text-emerald-700 font-semibold">شكراً — وصلنا تقييمك.</div>
+      </div>
   </main>
 
   <!-- FOOTER -->
@@ -622,6 +673,7 @@ const ACCESS_API_URL = "https://script.google.com/macros/s/AKfycbwsX_c8v9avn_6Wh
 const STORAGE_DEVICE_KEY = "ae_sec1_2027_device_id";
 const STORAGE_SESSION_KEY = "ae_sec1_2027_active_code";
 const STORAGE_TOKEN_KEY = "ae_sec1_2027_session_token";
+const STORAGE_NAME_KEY = "ae_sec1_2027_student_name";
 let loginMode = "code";
 
 let state = {
@@ -1513,6 +1565,7 @@ function unlockApp(label, studentName) {
   document.getElementById('access-gate').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('locked-hide');
   document.body.classList.remove('locked');
+  if (studentName) { try { localStorage.setItem(STORAGE_NAME_KEY, studentName); } catch (e) {} }
   const badge = document.getElementById('active-code-badge');
   if (badge) {
     badge.textContent = studentName ? (studentName + ' · ' + label) : label;
@@ -1606,6 +1659,7 @@ function signOutAccess() {
   try {
     localStorage.removeItem(STORAGE_TOKEN_KEY);
     localStorage.removeItem(STORAGE_SESSION_KEY);
+    localStorage.removeItem(STORAGE_NAME_KEY);
   } catch (e) {}
   document.getElementById('access-code-input').value = '';
   document.getElementById('access-email-input').value = '';
@@ -1767,6 +1821,7 @@ async function handleAccessSubmit(e) {
       lastPingAt = Date.now();
       activeToken = data.token;
       activeCode = data.code || label;
+      if (data.needsName) { openNameStep(); return; }
       unlockApp(data.code || label, data.student || '');
     } else {
       showGateError((data && data.message) || 'الكود غير صحيح أو مستخدم على جهاز آخر.');
@@ -1780,6 +1835,124 @@ async function handleAccessSubmit(e) {
   } finally {
     btn.disabled = false;
     if (span) span.textContent = oldLabel || 'Continue';
+  }
+}
+
+/* ---------------- student name step ---------------- */
+function openNameStep() {
+  const form = document.getElementById('access-form');
+  const modeRow = document.getElementById('login-mode-row');
+  const namePanel = document.getElementById('panel-name');
+  if (form) form.classList.add('hidden');
+  if (modeRow) modeRow.classList.add('hidden');
+  if (namePanel) namePanel.classList.remove('hidden');
+  const err = document.getElementById('access-error');
+  if (err) err.classList.add('hidden');
+  const inp = document.getElementById('access-name-input');
+  if (inp) {
+    try { inp.value = localStorage.getItem(STORAGE_NAME_KEY) || ''; } catch (e) {}
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
+  }
+}
+
+function closeNameStep() {
+  const form = document.getElementById('access-form');
+  const modeRow = document.getElementById('login-mode-row');
+  const namePanel = document.getElementById('panel-name');
+  if (namePanel) namePanel.classList.add('hidden');
+  if (form) form.classList.remove('hidden');
+  if (modeRow) modeRow.classList.remove('hidden');
+}
+
+async function submitStudentName() {
+  const inp = document.getElementById('access-name-input');
+  const btn = document.getElementById('access-name-btn');
+  const errEl = document.getElementById('access-name-error');
+  const skip = document.getElementById('access-name-skip');
+  const name = (inp && inp.value ? inp.value : '').trim().replace(/\s+/g, ' ');
+  errEl.classList.add('hidden');
+  if (!name) { errEl.textContent = 'اكتب اسمك الأول.'; errEl.classList.remove('hidden'); if (inp) inp.focus(); return; }
+  if (name.length < 3) { errEl.textContent = 'الاسم قصير. اكتب اسمك كامل.'; errEl.classList.remove('hidden'); if (inp) inp.focus(); return; }
+  btn.disabled = true;
+  const oldLabel = btn.textContent;
+  btn.textContent = '...';
+  try {
+    const data = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: name }, 15000);
+    if (data && data.ok) {
+      try { localStorage.setItem(STORAGE_NAME_KEY, data.name || name); } catch (e) {}
+      closeNameStep();
+      unlockApp(activeCode, data.name || name);
+    } else {
+      errEl.textContent = (data && data.message) || 'مش قادر أحفظ الاسم دلوقتي. جرّب تاني.';
+      errEl.classList.remove('hidden');
+      if (skip) skip.classList.remove('hidden');
+    }
+  } catch (e) {
+    errEl.textContent = 'تعذر الاتصال. جرّب تاني.';
+    errEl.classList.remove('hidden');
+    if (skip) skip.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldLabel || 'دخول';
+  }
+}
+
+function skipStudentName() {
+  closeNameStep();
+  unlockApp(activeCode, '');
+}
+
+/* ---------------- student feedback ---------------- */
+let fbStars = 0;
+
+function openFeedback() {
+  document.getElementById('feedback-panel').classList.remove('hidden');
+  document.getElementById('feedback-done').classList.add('hidden');
+  document.getElementById('fb-error').classList.add('hidden');
+  try { document.getElementById('feedback-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+}
+
+function closeFeedback() {
+  document.getElementById('feedback-panel').classList.add('hidden');
+}
+
+function setFeedbackStars(n) {
+  fbStars = n;
+  document.querySelectorAll('#fb-stars .fb-star').forEach(function (b) {
+    const v = Number(b.getAttribute('data-star'));
+    b.classList.toggle('text-amber-500', v <= n);
+    b.classList.toggle('text-slate-300', v > n);
+  });
+  document.getElementById('fb-error').classList.add('hidden');
+}
+
+async function submitFeedback() {
+  const errEl = document.getElementById('fb-error');
+  const btn = document.getElementById('fb-submit');
+  errEl.classList.add('hidden');
+  if (!activeToken || !activeCode) { errEl.textContent = 'سجّل دخول الأول.'; errEl.classList.remove('hidden'); return; }
+  if (!fbStars) { errEl.textContent = 'اختار عدد النجوم الأول.'; errEl.classList.remove('hidden'); return; }
+  const comment = (document.getElementById('fb-comment').value || '').trim();
+  btn.disabled = true;
+  const oldLabel = btn.textContent;
+  btn.textContent = '...';
+  try {
+    const data = await callApi({ action: 'feedback', code: activeCode, token: activeToken, stars: fbStars, comment: comment }, 15000);
+    if (data && data.ok) {
+      document.getElementById('feedback-panel').classList.add('hidden');
+      document.getElementById('feedback-collapsed').classList.add('hidden');
+      document.getElementById('feedback-done').classList.remove('hidden');
+      document.getElementById('fb-comment').value = '';
+    } else {
+      errEl.textContent = (data && data.message) || 'مش قادر أبعت التقييم دلوقتي. جرّب تاني.';
+      errEl.classList.remove('hidden');
+    }
+  } catch (e) {
+    errEl.textContent = 'تعذر الاتصال. جرّب تاني.';
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldLabel || 'إرسال التقييم';
   }
 }
 
@@ -1817,6 +1990,18 @@ async function initAccessGate() {
       lastPingAt = Date.now();
       activeToken = data.token || savedToken;
       activeCode = data.code || savedLabel;
+      if (data.needsName) {
+        let savedName = '';
+        try { savedName = localStorage.getItem(STORAGE_NAME_KEY) || ''; } catch (e6) {}
+        if (savedName) {
+          try {
+            const sn = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: savedName }, 15000);
+            if (sn && sn.ok) { unlockApp(activeCode, sn.name || savedName); return; }
+          } catch (e7) {}
+        }
+        openNameStep();
+        return;
+      }
       unlockApp(data.code || savedLabel, data.student || '');
     } else if (data && data.signedOut) {
       try { localStorage.removeItem(STORAGE_TOKEN_KEY); } catch (e3) {}
