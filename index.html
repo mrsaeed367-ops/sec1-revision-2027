@@ -332,6 +332,7 @@ tailwind.config = {
           <h2 class="text-sm font-bold text-slate-900">Characters — who they are and what they want</h2>
           <span class="ar text-xs text-slate-500">الشخصيات: من هو وماذا يريد</span>
         </div>
+        <div data-sv="hamlet_chars"></div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
           <div class="rounded-md bg-slate-50 border border-slate-200 p-3 space-y-0.5">
             <div class="font-bold text-slate-900">Hamlet</div>
@@ -480,6 +481,7 @@ tailwind.config = {
             </span>
             <span class="ar text-xs text-slate-500">كتابة الموضوع</span>
           </summary>
+          <div data-sv="essay"></div>
           <div class="flex flex-wrap gap-1.5 pt-1">
             <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-100">Hard Work</span>
             <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-100">Success</span>
@@ -511,6 +513,7 @@ tailwind.config = {
             </span>
             <span class="ar text-xs text-slate-500">كتابة الحوار</span>
           </summary>
+          <div data-sv="dialogue"></div>
           <ul class="text-xs text-slate-700 space-y-1.5 list-disc list-inside pt-1">
             <li>Write <span class="font-semibold">at least six sentences</span>.
               <div class="ar text-slate-600">ست جمل على الأقل.</div>
@@ -541,6 +544,7 @@ tailwind.config = {
             </span>
             <span class="ar text-xs text-slate-500">التعليق على اقتباسين</span>
           </summary>
+          <div data-sv="quotations"></div>
           <p class="text-xs font-semibold text-slate-900 pt-1">Comment on two of the following quotations.</p>
           <p class="ar text-xs text-slate-600">علّق على اقتباسين من الاقتباسات الآتية. كل تعليق: من المتحدث؟ وما الموقف؟ وما المعنى؟</p>
 
@@ -825,7 +829,8 @@ const AHMED_VIDEOS = [
   { key: 'used_to', en: 'used to', ar: 'التعبير عن عادة في الماضي', dur: '1:53', id: '1dJdBMN9IrIhI2nr0XE4xYA9wn7hlf1O3' },
   { key: 'passive', en: 'The Passive Voice', ar: 'المبني للمجهول', dur: '1:42', id: '1jrdSXQojnm5ewnr9VV4QIegVSlH7q3--' },
   { key: 'reported_q', en: 'Reported Questions', ar: 'الأسئلة المنقولة', dur: '1:38', id: '1fEtc1DfxQuZCqgmU4DxIOa50NXSfs1yX' },
-  { key: 'wish', en: 'I wish', ar: 'التمني', dur: '1:12', id: '1hEaldRNeAUKyRuxUlcT3JvIxNqUPgmf3' }
+  { key: 'wish', en: 'I wish', ar: 'التمني', dur: '1:12', id: '1hEaldRNeAUKyRuxUlcT3JvIxNqUPgmf3' },
+  { key: 'negation', en: 'Negation', ar: 'النفي', dur: '2:25', id: '1SwA676VuVP_5hpviOMotJ_fObNt8Zv4p' }
 ];
 
 function arabicDigits(n) {
@@ -898,6 +903,68 @@ function closePoemVideo() {
   if (frame) frame.src = '';
   if (wrap) wrap.classList.add('hidden');
   if (close) close.classList.add('hidden');
+}
+
+const SECTION_VIDEOS = {
+  essay:        { en: 'Essay Writing', ar: 'كتابة الموضوع', dur: '2:33', id: '1z6J3skCNWQK6RfDxEI68as8gepKlDt5U' },
+  dialogue:     { en: 'Dialogue Writing', ar: 'كتابة الحوار', dur: '1:54', id: '1v8rQGWUaVbthlqJhVySg5MkMKf38FY4C' },
+  quotations:   { en: 'Comment on Two Quotations', ar: 'التعليق على اقتباسين', dur: '2:20', id: '1b229eCjba0Kl0Lz8kD4tiICdLrQiVLdU' },
+  hamlet_chars: { en: 'Hamlet: The Characters', ar: 'شخصيات هاملت', dur: '2:17', id: '16cpLvfSbd-PglmJuIVPmKgYw4bEjA2Wh' },
+  poetry_terms: { en: 'Poetry Terms', ar: 'مصطلحات الشعر', dur: '2:13', id: '1rRKwg148JfjRKv9GlmNLdzg29Mclo_xl' }
+};
+
+function sectionVideoHtml(key) {
+  const v = SECTION_VIDEOS[key];
+  if (!v) return '';
+  return `<div class="space-y-2">
+    <button type="button" onclick="openSectionVideo('${key}')" class="w-full text-left bg-white border border-slate-200 rounded-md p-3.5 flex flex-col gap-1.5 hover:border-brand-600 hover:shadow-sm transition">
+      <div class="flex items-start justify-between gap-2">
+        <span class="text-xs font-bold text-slate-900 leading-snug">${escapeHtml(v.en)}</span>
+        <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(v.dur)}</span>
+      </div>
+      <span class="ar text-xs text-slate-600">${escapeHtml(v.ar)}</span>
+      <span class="text-[11px] font-semibold text-brand-600 mt-0.5">شاهد الشرح &rarr;</span>
+    </button>
+    <div id="svp-${key}" class="hidden rounded-lg overflow-hidden border border-slate-300 bg-slate-950">
+      <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs text-slate-200 bg-slate-900">
+        <span id="svp-${key}-title" class="font-medium"></span>
+        <span class="flex items-center gap-2 shrink-0">
+          <a id="svp-${key}-ext" href="#" target="_blank" rel="noopener" class="text-blue-300 hover:underline font-medium">فتح في Drive</a>
+          <button type="button" onclick="closeSectionVideo('${key}')" class="px-2 py-0.5 rounded border border-slate-600 text-slate-200 font-medium">إغلاق</button>
+        </span>
+      </div>
+      <div class="relative w-full" style="padding-top:56.25%;">
+        <iframe id="svp-${key}-frame" src="" class="absolute inset-0 w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>`;
+}
+
+function mountSectionVideos() {
+  document.querySelectorAll('[data-sv]').forEach(el => {
+    const key = el.getAttribute('data-sv');
+    if (SECTION_VIDEOS[key]) el.innerHTML = sectionVideoHtml(key);
+  });
+}
+
+function openSectionVideo(key) {
+  const v = SECTION_VIDEOS[key];
+  if (!v) return;
+  const wrap = document.getElementById('svp-' + key);
+  const title = document.getElementById('svp-' + key + '-title');
+  const ext = document.getElementById('svp-' + key + '-ext');
+  const frame = document.getElementById('svp-' + key + '-frame');
+  if (title) title.textContent = v.en + ' \u2014 ' + v.ar + ' (' + v.dur + ')';
+  if (ext) ext.href = 'https://drive.google.com/file/d/' + v.id + '/view';
+  if (frame) frame.src = 'https://drive.google.com/file/d/' + v.id + '/preview';
+  if (wrap) { wrap.classList.remove('hidden'); try { wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+}
+
+function closeSectionVideo(key) {
+  const wrap = document.getElementById('svp-' + key);
+  const frame = document.getElementById('svp-' + key + '-frame');
+  if (frame) frame.src = '';
+  if (wrap) wrap.classList.add('hidden');
 }
 
 function closeAhmedVideo() {
@@ -1123,6 +1190,7 @@ function renderPoetry() {
   html += renderPoemGlossary();
 
   document.getElementById('poetry-container').innerHTML = html;
+  mountSectionVideos();
 }
 
 function renderPoemQuestions(secKey, part) {
@@ -1191,6 +1259,7 @@ function renderPoemGlossary() {
       <h2 class="text-sm font-bold text-slate-900">Poetry Terms <span class="ar font-normal text-slate-500">— مصطلحات الشعر</span></h2>
       <span class="ar text-xs text-slate-500">المصطلحات التي تستخدمها الأسئلة، بتعريف ومثال</span>
     </div>
+    <div data-sv="poetry_terms"></div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
       ${terms.map(t => `<div class="rounded-md bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
         <div class="flex items-baseline justify-between gap-2">
@@ -1986,6 +2055,7 @@ renderRewrite();
 renderHamletVideos();
 renderHamlet();
 renderPoetry();
+mountSectionVideos();
 renderExam();
 updateGlobalScore();
 </script>
