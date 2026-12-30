@@ -35,6 +35,16 @@ tailwind.config = {
   .opt-btn:hover:not(:disabled) { border-color: #94A3B8; background-color: #F8FAFC; }
   .opt-correct { background-color: #F0FDF4 !important; border-color: #16A34A !important; color: #14532D !important; }
   .opt-wrong { background-color: #FEF2F2 !important; border-color: #DC2626 !important; color: #7F1D1D !important; }
+  #tabs-scroll-hint {
+    background: linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,0.96) 45%, #ffffff);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+  #tabs-scroll-hint.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1a33">
@@ -60,14 +70,34 @@ tailwind.config = {
     <div class="border-t border-slate-100 pt-5 space-y-4">
       <div class="space-y-1">
         <h2 class="text-sm font-semibold text-slate-900">Student Sign In</h2>
-        <p class="ar text-xs text-slate-500">أدخل كود التفعيل الخاص بك. الكود يعمل على جهاز واحد فقط.</p>
+        <p class="ar text-xs text-slate-500">ادخل بكود التفعيل، أو بالإيميل والباسورد. الحساب بيفتح على جهاز واحد بس في نفس الوقت.</p>
       </div>
 
-      <form id="access-form" onsubmit="handleAccessSubmit(event)" class="space-y-3">
-        <div>
+      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+        <button id="mode-code-btn" type="button" onclick="setLoginMode('code')"
+          class="py-2 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">كود التفعيل</button>
+        <button id="mode-pass-btn" type="button" onclick="setLoginMode('pass')"
+          class="py-2 rounded-md text-xs font-semibold text-slate-500">الإيميل والباسورد</button>
+      </div>
+
+      <form id="access-form" onsubmit="handleAccessSubmit(event)" novalidate class="space-y-3">
+        <div id="panel-code">
           <label for="access-code-input" class="block text-xs font-medium text-slate-700 mb-1.5">Access Code</label>
-          <input id="access-code-input" type="text" autocomplete="off" spellcheck="false" placeholder="AE-XXXXX"
-            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-center font-mono text-sm font-semibold uppercase tracking-widest text-slate-900" required />
+          <input id="access-code-input" type="text" autocomplete="off" spellcheck="false" placeholder="AE-XXXXX" dir="ltr"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-center font-mono text-sm font-semibold uppercase tracking-widest text-slate-900" />
+        </div>
+
+        <div id="panel-pass" class="hidden space-y-3">
+          <div>
+            <label for="access-email-input" class="block text-xs font-medium text-slate-700 mb-1.5">Email</label>
+            <input id="access-email-input" type="email" autocomplete="username" spellcheck="false" placeholder="name@example.com" dir="ltr"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="access-pass-input" class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
+            <input id="access-pass-input" type="password" autocomplete="current-password" placeholder="********" dir="ltr"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-sm text-slate-900" />
+          </div>
         </div>
 
         <div id="access-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium ar"></div>
@@ -125,19 +155,26 @@ tailwind.config = {
       </div>
 
       <!-- SECTION TABS -->
-      <nav class="flex items-center gap-6 overflow-x-auto text-xs sm:text-sm -mb-px">
-        <button onclick="switchTab('vocab')" id="tab-vocab" class="nav-tab active whitespace-nowrap py-3">Vocabulary <span class="text-slate-400 text-xs ml-0.5">100</span></button>
-        <button onclick="switchTab('grammar')" id="tab-grammar" class="nav-tab whitespace-nowrap py-3">Grammar <span class="text-slate-400 text-xs ml-0.5">50</span></button>
-        <button onclick="switchTab('rewrite')" id="tab-rewrite" class="nav-tab whitespace-nowrap py-3">Rewrite <span class="text-slate-400 text-xs ml-0.5">36</span></button>
-        <button onclick="switchTab('hamlet')" id="tab-hamlet" class="nav-tab whitespace-nowrap py-3">Hamlet <span class="text-slate-400 text-xs ml-0.5">I–III</span></button>
-        <button onclick="switchTab('poetry')" id="tab-poetry" class="nav-tab whitespace-nowrap py-3">Poetry</button>
-        <button onclick="switchTab('exam')" id="tab-exam" class="nav-tab whitespace-nowrap py-3">Model Exam</button>
-      </nav>
+      <div class="relative -mb-px">
+        <nav id="section-tabs-nav" class="flex items-center gap-6 overflow-x-auto text-xs sm:text-sm pr-8">
+          <button onclick="switchTab('vocab')" id="tab-vocab" class="nav-tab active whitespace-nowrap py-3">Vocabulary <span class="text-slate-400 text-xs ml-0.5">100</span></button>
+          <button onclick="switchTab('grammar')" id="tab-grammar" class="nav-tab whitespace-nowrap py-3">Grammar <span class="text-slate-400 text-xs ml-0.5">50</span></button>
+          <button onclick="switchTab('rewrite')" id="tab-rewrite" class="nav-tab whitespace-nowrap py-3">Rewrite <span class="text-slate-400 text-xs ml-0.5">36</span></button>
+          <button onclick="switchTab('hamlet')" id="tab-hamlet" class="nav-tab whitespace-nowrap py-3">Hamlet <span class="text-slate-400 text-xs ml-0.5">I–III</span></button>
+          <button onclick="switchTab('poetry')" id="tab-poetry" class="nav-tab whitespace-nowrap py-3">Poetry</button>
+          <button onclick="switchTab('exam')" id="tab-exam" class="nav-tab whitespace-nowrap py-3">Model Exam</button>
+        </nav>
+        <button id="tabs-scroll-hint" type="button" aria-label="Scroll tabs right"
+          class="absolute right-0 top-0 bottom-0 pl-6 pr-1 flex items-center text-slate-500 hover:text-slate-900">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <!-- CONTENT AREA -->
   <main class="max-w-5xl mx-auto w-full px-4 sm:px-6 py-7 flex-1">
+    <div id="offline-notice" class="hidden mb-5 rounded-lg bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-800 font-medium ar"></div>
 
     <!-- VOCABULARY -->
     <section id="sec-vocab" class="space-y-5">
@@ -299,6 +336,8 @@ const SPEAKER_ICON = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
 const ACCESS_API_URL = "https://script.google.com/macros/s/AKfycbwsX_c8v9avn_6WhrMnjVULjmh1jKu4l07TqieIubZ5iDYDt2QeUjJ68dmVDQtXdvsVdA/exec";
 const STORAGE_DEVICE_KEY = "ae_sec1_2027_device_id";
 const STORAGE_SESSION_KEY = "ae_sec1_2027_active_code";
+const STORAGE_TOKEN_KEY = "ae_sec1_2027_session_token";
+let loginMode = "code";
 
 let state = {
   tab: 'vocab',
@@ -378,6 +417,10 @@ function switchTab(tab) {
     document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
     document.getElementById('tab-' + t).classList.toggle('active', t === tab);
   });
+  const activeBtn = document.getElementById('tab-' + tab);
+  if (activeBtn && activeBtn.scrollIntoView) {
+    activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   sendProgressPing(0);
 }
@@ -784,7 +827,7 @@ function renderExam() {
   }
 }
 
-// 1-DEVICE ACCESS GATE
+// ACCESS GATE — code OR email+password, one live device, presence
 function getOrCreateDeviceId() {
   try {
     let id = localStorage.getItem(STORAGE_DEVICE_KEY);
@@ -802,22 +845,81 @@ function getOrCreateDeviceId() {
   }
 }
 
+function getDeviceInfo() {
+  try { return (navigator.userAgent || '').slice(0, 160); } catch (e) { return ''; }
+}
+
+function setLoginMode(mode) {
+  loginMode = (mode === 'pass') ? 'pass' : 'code';
+  const on = 'py-2 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm';
+  const off = 'py-2 rounded-md text-xs font-semibold text-slate-500';
+  const codeBtn = document.getElementById('mode-code-btn');
+  const passBtn = document.getElementById('mode-pass-btn');
+  const panelCode = document.getElementById('panel-code');
+  const panelPass = document.getElementById('panel-pass');
+  if (!codeBtn || !passBtn || !panelCode || !panelPass) return;
+  if (loginMode === 'code') {
+    codeBtn.className = on; passBtn.className = off;
+    panelCode.classList.remove('hidden'); panelPass.classList.add('hidden');
+  } else {
+    passBtn.className = on; codeBtn.className = off;
+    panelPass.classList.remove('hidden'); panelCode.classList.add('hidden');
+  }
+  const errEl = document.getElementById('access-error');
+  if (errEl) errEl.classList.add('hidden');
+}
+
+function apiUrl(params) {
+  const parts = [];
+  Object.keys(params).forEach(function (k) {
+    const v = params[k];
+    if (v === undefined || v === null || v === '') return;
+    parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+  });
+  return ACCESS_API_URL + '?' + parts.join('&');
+}
+
+async function callApi(params, timeoutMs) {
+  const ms = timeoutMs || 12000;
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, ms);
+  try {
+    const res = await fetch(apiUrl(params), { method: 'GET', redirect: 'follow', signal: controller.signal });
+    if (!res.ok) throw new Error('Network error');
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function showGateError(msg) {
   const el = document.getElementById('access-error');
   el.textContent = msg;
   el.classList.remove('hidden');
 }
 
-function unlockApp(code, studentName) {
+function showOfflineNotice(msg) {
+  const el = document.getElementById('offline-notice');
+  if (!el) return;
+  if (msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  } else {
+    el.classList.add('hidden');
+  }
+}
+
+function unlockApp(label, studentName) {
   document.getElementById('access-gate').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('locked-hide');
   document.body.classList.remove('locked');
   const badge = document.getElementById('active-code-badge');
   if (badge) {
-    badge.textContent = studentName ? `${studentName} · ${code}` : code;
+    badge.textContent = studentName ? (studentName + ' · ' + label) : label;
     badge.classList.remove('hidden');
   }
-  startProgressTracking(code);
+  startProgressTracking(activeToken);
+  requestAnimationFrame(updateTabScrollHint);
 }
 
 function lockApp(msg) {
@@ -827,15 +929,35 @@ function lockApp(msg) {
   if (msg) showGateError(msg);
 }
 
-function signOutAccess() {
+function forceSignOut(msg) {
+  activeToken = '';
+  activeCode = '';
   activeAuthCode = '';
   if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
-  try { localStorage.removeItem(STORAGE_SESSION_KEY); } catch (e) {}
+  try { localStorage.removeItem(STORAGE_TOKEN_KEY); } catch (e) {}
+  lockApp(msg || 'تم فتح حسابك من جهاز آخر، فاتقفل التطبيق هنا.');
+}
+
+function signOutAccess() {
+  sendSessionClose('signout');
+  activeToken = '';
+  activeCode = '';
+  activeAuthCode = '';
+  if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  try {
+    localStorage.removeItem(STORAGE_TOKEN_KEY);
+    localStorage.removeItem(STORAGE_SESSION_KEY);
+  } catch (e) {}
   document.getElementById('access-code-input').value = '';
+  document.getElementById('access-email-input').value = '';
+  document.getElementById('access-pass-input').value = '';
   document.getElementById('access-error').classList.add('hidden');
+  showOfflineNotice('');
   lockApp();
 }
 
+let activeToken = '';
+let activeCode = '';
 let activeAuthCode = '';
 let heartbeatTimer = null;
 let lastPingAt = 0;
@@ -843,78 +965,231 @@ let lastPingAt = 0;
 function getScoreSummary() {
   const s = document.getElementById('global-score');
   const a = document.getElementById('global-answered');
-  return `${s ? s.textContent : '0'}/${a ? a.textContent : '0'}`;
+  return (s ? s.textContent : '0') + '/' + (a ? a.textContent : '0');
 }
 
-function sendProgressPing(minsDelta) {
-  if (!activeAuthCode) return;
+const HEARTBEAT_MS = 180000;     // 3 minutes, as the dashboard expects
+const PING_DEBOUNCE_MS = 45000;
+
+function sessionParams(action) {
+  return {
+    action: action,
+    token: activeToken,
+    sid: activeToken,
+    code: activeCode,
+    device: getOrCreateDeviceId()
+  };
+}
+
+function sendProgressPing() {
+  if (!activeToken) return;
   const now = Date.now();
-  if (minsDelta === 0 && (now - lastPingAt) < 12000) return;
+  if (now - lastPingAt < PING_DEBOUNCE_MS) return;
+  const mins = Math.min(5, Math.max(1, Math.round((now - lastPingAt) / 60000)));
   lastPingAt = now;
-  const url = `${ACCESS_API_URL}?action=ping&code=${encodeURIComponent(activeAuthCode)}&device=${encodeURIComponent(getOrCreateDeviceId())}&mins=${encodeURIComponent(minsDelta)}&score=${encodeURIComponent(getScoreSummary())}&section=${encodeURIComponent(state.tab)}`;
-  try { fetch(url, { method: 'GET', redirect: 'follow', keepalive: true }).catch(() => {}); } catch (e) {}
+  const p = sessionParams('ping');
+  p.mins = mins;
+  p.score = getScoreSummary();
+  p.section = state.tab;
+  try {
+    fetch(apiUrl(p), { method: 'GET', redirect: 'follow', keepalive: true })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.signedOut) forceSignOut(d.message); })
+      .catch(function () {});
+  } catch (e) {}
 }
 
-function startProgressTracking(code) {
-  activeAuthCode = code;
+function sendSessionOpen() {
+  if (!activeToken) return;
+  const p = sessionParams('open');
+  try {
+    fetch(apiUrl(p), { method: 'GET', redirect: 'follow', keepalive: true })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.signedOut) forceSignOut(d.message); })
+      .catch(function () {});
+  } catch (e) {}
+}
+
+function sendSessionClose(reason) {
+  if (!activeToken) return;
+  const now = Date.now();
+  const mins = Math.max(0, Math.min(10, Math.round((now - lastPingAt) / 60000)));
+  lastPingAt = now;
+  const p = sessionParams('close');
+  p.reason = reason || 'tab_closed';
+  p.mins = mins;
+  p.score = getScoreSummary();
+  p.section = state.tab;
+  const url = apiUrl(p);
+  /* keepalive GET survives unload and is what the API answers reliably;
+     sendBeacon stays as the fallback if fetch is unavailable. */
+  try {
+    fetch(url, { method: 'GET', redirect: 'follow', keepalive: true }).catch(function () {});
+  } catch (e) {
+    try { if (navigator.sendBeacon) navigator.sendBeacon(url); } catch (e2) {}
+  }
+}
+
+function startProgressTracking(token) {
+  activeAuthCode = token || '';
   if (heartbeatTimer) clearInterval(heartbeatTimer);
-  heartbeatTimer = setInterval(() => {
-    if (document.visibilityState === 'visible') sendProgressPing(1);
-  }, 60000);
+  heartbeatTimer = setInterval(function () {
+    if (document.visibilityState === 'visible') sendProgressPing();
+  }, HEARTBEAT_MS);
 }
 
-async function verifyCodeWithServer(code, deviceId) {
-  const url = `${ACCESS_API_URL}?action=login&code=${encodeURIComponent(code)}&device=${encodeURIComponent(deviceId)}&score=${encodeURIComponent(getScoreSummary())}&section=${encodeURIComponent(state.tab)}`;
-  const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-  if (!res.ok) throw new Error('Network error');
-  return await res.json();
-}
+document.addEventListener('visibilitychange', function () {
+  if (!activeToken) return;
+  if (document.visibilityState === 'hidden') {
+    sendProgressPing();
+    sendSessionClose('tab_hidden');
+  } else {
+    sendSessionOpen();
+  }
+});
+window.addEventListener('pagehide', function () { sendSessionClose('tab_closed'); });
+window.addEventListener('beforeunload', function () { sendSessionClose('tab_closed'); });
 
 async function handleAccessSubmit(e) {
   e.preventDefault();
-  const input = document.getElementById('access-code-input');
   const btn = document.getElementById('access-submit-btn');
   const errEl = document.getElementById('access-error');
   errEl.classList.add('hidden');
 
-  const code = (input.value || '').trim().toUpperCase();
-  if (!code) return;
+  const device = getOrCreateDeviceId();
+  const payload = {
+    action: 'login',
+    device: device,
+    deviceInfo: getDeviceInfo(),
+    score: getScoreSummary(),
+    section: state.tab
+  };
+  let label = '';
+
+  if (loginMode === 'pass') {
+    const emailEl = document.getElementById('access-email-input');
+    const passEl = document.getElementById('access-pass-input');
+    const email = (emailEl.value || '').trim().toLowerCase();
+    const pass = passEl.value || '';
+    if (!email) { showGateError('من فضلك اكتب الإيميل الأول.'); emailEl.focus(); return; }
+    if (email.indexOf('@') < 1) { showGateError('اكتب الإيميل صح.'); emailEl.focus(); return; }
+    if (!pass) { showGateError('من فضلك اكتب الباسورد.'); passEl.focus(); return; }
+    payload.email = email;
+    payload.password = pass;
+    label = email;
+  } else {
+    const input = document.getElementById('access-code-input');
+    const code = (input.value || '').trim().toUpperCase();
+    if (!code) {
+      showGateError('من فضلك اكتب كود التفعيل الأول.');
+      input.focus();
+      return;
+    }
+    payload.code = code;
+    label = code;
+  }
 
   btn.disabled = true;
-  btn.textContent = 'Checking...';
+  const span = btn.querySelector('span');
+  const oldLabel = span ? span.textContent : '';
+  if (span) span.textContent = '...';
 
   try {
-    const data = await verifyCodeWithServer(code, getOrCreateDeviceId());
-    if (data && data.ok) {
-      try { localStorage.setItem(STORAGE_SESSION_KEY, code); } catch (err) {}
-      unlockApp(code, data.student || '');
+    const data = await callApi(payload, 12000);
+    if (data && data.ok && data.token) {
+      try {
+        localStorage.setItem(STORAGE_TOKEN_KEY, data.token);
+        localStorage.setItem(STORAGE_SESSION_KEY, data.code || label);
+      } catch (e2) {}
+      document.getElementById('access-pass-input').value = '';
+      showOfflineNotice('');
+      lastPingAt = Date.now();
+      activeToken = data.token;
+      activeCode = data.code || label;
+      unlockApp(data.code || label, data.student || '');
     } else {
       showGateError((data && data.message) || 'الكود غير صحيح أو مستخدم على جهاز آخر.');
     }
   } catch (err) {
-    showGateError('تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.');
+    if (err && err.name === 'AbortError') {
+      showGateError('الخادم مشغول دلوقتي. جرّب تاني بعد ثانيتين.');
+    } else {
+      showGateError('تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.');
+    }
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Continue';
+    if (span) span.textContent = oldLabel || 'Continue';
   }
 }
 
 async function initAccessGate() {
-  let savedCode = '';
-  try { savedCode = localStorage.getItem(STORAGE_SESSION_KEY) || ''; } catch (e) {}
-  if (savedCode) {
-    document.getElementById('access-code-input').value = savedCode;
-    try {
-      const data = await verifyCodeWithServer(savedCode, getOrCreateDeviceId());
-      if (data && data.ok) {
-        unlockApp(savedCode, data.student || '');
-      } else {
-        try { localStorage.removeItem(STORAGE_SESSION_KEY); } catch (e) {}
-        lockApp((data && data.message) || 'تم إيقاف هذا الكود أو تغييره.');
-      }
-    } catch (e) {}
+  let savedToken = '', savedLabel = '';
+  try {
+    savedToken = localStorage.getItem(STORAGE_TOKEN_KEY) || '';
+    savedLabel = localStorage.getItem(STORAGE_SESSION_KEY) || '';
+  } catch (e) {}
+  if (!savedToken) return;
+  if (navigator.onLine === false) {
+    activeToken = savedToken;
+    activeCode = savedLabel;
+    unlockApp(savedLabel, '');
+    showOfflineNotice('انت أوفلاين دلوقتي — فتحناك بالكود المحفوظ على جهازك.');
+    return;
+  }
+  try {
+    const data = await callApi({
+      action: 'login',
+      token: savedToken,
+      device: getOrCreateDeviceId(),
+      deviceInfo: getDeviceInfo(),
+      score: getScoreSummary(),
+      section: state.tab
+    }, 12000);
+    if (data && data.ok) {
+      try {
+        localStorage.setItem(STORAGE_TOKEN_KEY, data.token || savedToken);
+        localStorage.setItem(STORAGE_SESSION_KEY, data.code || savedLabel);
+      } catch (e2) {}
+      showOfflineNotice('');
+      lastPingAt = Date.now();
+      activeToken = data.token || savedToken;
+      activeCode = data.code || savedLabel;
+      unlockApp(data.code || savedLabel, data.student || '');
+    } else if (data && data.signedOut) {
+      try { localStorage.removeItem(STORAGE_TOKEN_KEY); } catch (e3) {}
+      lockApp((data && data.message) || 'تم فتح حسابك من جهاز آخر.');
+    } else {
+      try { localStorage.removeItem(STORAGE_TOKEN_KEY); } catch (e4) {}
+      lockApp((data && data.message) || 'تم إيقاف الكود أو تغييره.');
+    }
+  } catch (e5) {
+    /* Network / timeout: the saved unlock stands, with an honest notice. */
+    activeToken = savedToken;
+    activeCode = savedLabel;
+    unlockApp(savedLabel, '');
+    showOfflineNotice('انت أوفلاين دلوقتي — فتحناك بالكود المحفوظ على جهازك.');
   }
 }
+
+function updateTabScrollHint() {
+  const nav = document.getElementById('section-tabs-nav');
+  const hint = document.getElementById('tabs-scroll-hint');
+  if (!nav || !hint) return;
+  const hasMore = (nav.scrollWidth - nav.clientWidth - nav.scrollLeft) > 2;
+  hint.classList.toggle('visible', hasMore);
+}
+
+(function initTabScrollHint() {
+  const nav = document.getElementById('section-tabs-nav');
+  const hint = document.getElementById('tabs-scroll-hint');
+  if (!nav || !hint) return;
+  nav.addEventListener('scroll', updateTabScrollHint, { passive: true });
+  window.addEventListener('resize', updateTabScrollHint);
+  hint.addEventListener('click', function () {
+    nav.scrollBy({ left: 160, behavior: 'smooth' });
+  });
+  updateTabScrollHint();
+})();
 
 initAccessGate();
 initGrammarFilters();
