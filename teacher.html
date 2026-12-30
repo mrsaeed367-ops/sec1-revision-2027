@@ -213,6 +213,8 @@
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">الأسئلة</button>
       <button type="button" id="view-feedback-btn" onclick="setTeacherView('feedback')"
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">التقييمات</button>
+      <button type="button" id="view-classes-btn" onclick="setTeacherView('classes')"
+        style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">الفصول</button>
       <button type="button" id="view-asks-btn" onclick="setTeacherView('asks')"
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">أسئلة الطلبة</button>
     </div>
@@ -330,6 +332,79 @@
     <div id="fb-list" style="font-size:13px;color:#64748B;">…</div>
   </section>
 
+
+  <section id="classes-view" style="display:none;margin-top:16px;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" onclick="clsNewClass()" style="padding:9px 14px;border-radius:10px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">+ فصل جديد</button>
+      <span id="cls-hint" style="font-size:12px;color:#64748B;">اعمل فصل، ضيف الطلبة، وبعدها سجّل الحضور والدرجات.</span>
+    </div>
+    <div id="cls-list" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+
+    <div id="cls-panel" style="display:none;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div id="cls-title" style="font-size:16px;font-weight:800;color:#0F172A;">—</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" onclick="clsRename()" style="padding:6px 10px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">تغيير الاسم</button>
+          <button type="button" onclick="clsArchive()" style="padding:6px 10px;border-radius:8px;border:1px solid #FCA5A5;background:#fff;color:#B91C1C;font-size:12px;font-weight:700;cursor:pointer;">حذف الفصل</button>
+        </div>
+      </div>
+
+      <div id="cls-tabs" style="display:flex;gap:6px;margin:12px 0 10px;">
+        <button type="button" id="clst-rost" onclick="clsTab('rost')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">الطلاب</button>
+        <button type="button" id="clst-att" onclick="clsTab('att')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:13px;font-weight:700;cursor:pointer;">الحضور</button>
+        <button type="button" id="clst-grd" onclick="clsTab('grd')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:13px;font-weight:700;cursor:pointer;">الدرجات</button>
+      </div>
+
+      <div id="cls-rost-pane">
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:700;color:#0F172A;margin-bottom:6px;">إضافة سريعة: الصق الأسماء والأكواد من إكسل (عمودين: الاسم ثم الكود)</div>
+          <textarea id="cls-paste" rows="4" placeholder="محمد علي&#9;AE-12345&#10;سارة أحمد&#9;AE-23456" style="width:100%;box-sizing:border-box;font-size:12px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-family:ui-monospace,monospace;"></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" onclick="clsPreviewPaste()" style="padding:8px 12px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">معاينة</button>
+            <button type="button" onclick="clsClearPaste()" style="padding:8px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">مسح</button>
+          </div>
+          <div id="cls-preview" style="margin-top:8px;"></div>
+        </div>
+        <div id="cls-roster" style="font-size:13px;color:#64748B;">…</div>
+      </div>
+
+      <div id="cls-att-pane" style="display:none;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+          <label style="font-size:12px;font-weight:700;color:#0F172A;">تاريخ اليوم:</label>
+          <input id="cls-att-date" type="date" onchange="clsLoadAttendance()" style="font-size:13px;padding:7px 9px;border:1px solid #CBD5E1;border-radius:8px;" />
+          <span id="cls-att-note" style="font-size:11px;color:#64748B;"></span>
+        </div>
+        <div style="font-size:11px;color:#475569;background:#F1F5F9;border-radius:8px;padding:8px;margin-bottom:10px;line-height:1.7;">
+          الكل حاضر افتراضيًا — علّم الغياب بس. نسبة الحضور = (حاضر + متأخر) ÷ الأيام المسجّلة. الأيام اللي ما اتسجلتش اسمها «لم يُسجَّل» ومش غياب.
+        </div>
+        <div id="cls-att-summary" style="font-size:12px;font-weight:700;color:#0F172A;margin-bottom:8px;"></div>
+        <div id="cls-att-list" style="font-size:13px;">…</div>
+        <div id="cls-att-bar" style="display:none;position:sticky;bottom:0;margin-top:12px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span id="cls-att-unsaved" style="font-size:12px;font-weight:700;color:#92400E;">فيه تغييرات مش متسجلة</span>
+          <button type="button" onclick="clsSaveAttendance()" style="padding:9px 16px;border-radius:9px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">حفظ الحضور</button>
+        </div>
+        <div id="cls-att-done" style="display:none;margin-top:10px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:9px;padding:9px;font-size:12px;font-weight:700;"></div>
+      </div>
+
+      <div id="cls-grd-pane" style="display:none;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" onclick="clsAddTemplate()" style="padding:8px 12px;border-radius:8px;border:1px solid #1D4ED8;background:#fff;color:#1D4ED8;font-size:12px;font-weight:700;cursor:pointer;">قالب الشيت (٦ أعمدة / ٧٠)</button>
+          <button type="button" onclick="clsNewItem()" style="padding:8px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ واجب / امتحان</button>
+          <button type="button" onclick="clsExportCsv()" style="padding:8px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">تصدير CSV</button>
+        </div>
+        <div id="cls-items" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;"></div>
+        <div id="cls-grade-grid" style="font-size:13px;">اختار عنصر من فوق عشان تدخل الدرجات.</div>
+        <div id="cls-grade-bar" style="display:none;margin-top:12px;">
+          <button type="button" onclick="clsSaveGrades()" style="padding:9px 16px;border-radius:9px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">حفظ الدرجات</button>
+          <span id="cls-grade-done" style="margin-left:8px;font-size:12px;font-weight:700;color:#065F46;"></span>
+        </div>
+        <div style="margin-top:16px;border-top:1px solid #E2E8F0;padding-top:10px;">
+          <div style="font-size:12px;font-weight:800;color:#0F172A;margin-bottom:6px;">متابعة الغياب المتكرر <span style="font-weight:600;color:#64748B;">(قائمة داخلية — مفيش رسائل ولا جزاءات تلقائية)</span></div>
+          <div id="cls-absent-watch" style="font-size:12px;color:#64748B;">…</div>
+        </div>
+      </div>
+    </div>
+  </section>
   <section id="asks-view" style="display:none;margin-top:32px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
       <div>
@@ -686,8 +761,371 @@ async function markAsk(row, status) {
   }
 }
 
+
+/* ======================= classes / attendance / grades ==================== */
+const clsState = { classes: [], items: [], current: null, tab: 'rost', att: {}, attDirty: false, item: null, scores: {}, preview: null };
+
+function clsApi(params) {
+  const qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  return fetch(ACCESS_API_URL + '?' + qs + '&key=' + encodeURIComponent(dashState.passcode) + '&_=' + Date.now(), { method: 'GET', redirect: 'follow' }).then(function (r) { return r.json(); });
+}
+
+async function clsLoad() {
+  const list = document.getElementById('cls-list');
+  if (!dashState.passcode) { if (list) list.textContent = 'سجّل دخول الأول.'; return; }
+  if (list) list.textContent = 'جاري التحميل…';
+  try {
+    const data = await clsApi({ action: 'teacher_classes' });
+    if (!data || !data.ok) { if (list) list.textContent = (data && data.message) || 'مش قادر أجيب الفصول.'; return; }
+    clsState.classes = data.classes || [];
+    clsState.items = data.items || [];
+    clsRenderClasses();
+    if (clsState.current) {
+      const still = clsState.classes.filter(function (c) { return c.id === clsState.current.id; })[0];
+      if (still) { clsState.current = still; clsOpen(still.id, true); }
+      else { clsState.current = null; document.getElementById('cls-panel').style.display = 'none'; }
+    }
+  } catch (e) { if (list) list.textContent = 'تعذر الاتصال.'; }
+}
+
+function clsRenderClasses() {
+  const list = document.getElementById('cls-list');
+  if (!list) return;
+  if (!clsState.classes.length) { list.innerHTML = '<div style="font-size:13px;color:#64748B;">مفيش فصول لسه. اضغط «+ فصل جديد».</div>'; return; }
+  list.innerHTML = clsState.classes.map(function (c) {
+    const on = clsState.current && clsState.current.id === c.id;
+    return '<button type="button" onclick="clsOpen(\'' + esc(c.id) + '\')" style="text-align:right;padding:10px 14px;border-radius:10px;border:1px solid ' + (on ? '#1D4ED8' : '#CBD5E1') + ';background:' + (on ? '#1D4ED8' : '#fff') + ';color:' + (on ? '#fff' : '#0F172A') + ';font-size:13px;font-weight:700;cursor:pointer;">' +
+      esc(c.name) + ' <span style="font-weight:600;opacity:.8;">· ' + (c.students || []).length + ' طالب</span>' + (c.active ? '' : ' <span style="opacity:.7;">(محذوف)</span>') + '</button>';
+  }).join('');
+}
+
+function clsOpen(id, keepTab) {
+  const c = clsState.classes.filter(function (x) { return x.id === id; })[0];
+  if (!c) return;
+  if (clsState.attDirty && !keepTab && !confirm('فيه تغييرات حضور مش متسجلة. تسيبها؟')) return;
+  clsState.current = c;
+  clsState.attDirty = false;
+  document.getElementById('cls-panel').style.display = '';
+  document.getElementById('cls-title').textContent = c.name + ' · ' + c.id;
+  clsRenderClasses();
+  if (!keepTab) clsTab(clsState.tab || 'rost'); else clsTab(clsState.tab || 'rost', true);
+  clsRenderRoster();
+  if ((clsState.tab || 'rost') === 'grd') clsRenderItems();
+}
+
+function clsTab(tab, quiet) {
+  clsState.tab = tab;
+  ['rost','att','grd'].forEach(function (t) {
+    const pane = document.getElementById('cls-' + t + '-pane');
+    const btn = document.getElementById('clst-' + t);
+    if (pane) pane.style.display = (t === tab) ? '' : 'none';
+    if (btn) {
+      btn.style.background = (t === tab) ? '#1D4ED8' : '#fff';
+      btn.style.color = (t === tab) ? '#fff' : '#0F172A';
+      btn.style.borderColor = (t === tab) ? '#1D4ED8' : '#CBD5E1';
+    }
+  });
+  if (tab === 'att' && !quiet) clsInitAttendance();
+  if (tab === 'grd' && !quiet) clsRenderItems();
+}
+
+async function clsNewClass() {
+  const name = prompt('اسم الفصل؟');
+  if (!name || name.trim().length < 2) return;
+  const data = await clsApi({ action: 'class_op', op: 'class_add', name: name.trim() });
+  if (data && data.ok) { await clsLoad(); clsOpen(data.classId); } else alert((data && data.message) || 'مش قادر أضيف الفصل.');
+}
+
+async function clsRename() {
+  if (!clsState.current) return;
+  const name = prompt('الاسم الجديد؟', clsState.current.name);
+  if (!name || name.trim().length < 2) return;
+  const data = await clsApi({ action: 'class_op', op: 'class_rename', classId: clsState.current.id, name: name.trim() });
+  if (data && data.ok) await clsLoad(); else alert((data && data.message) || 'مش قادر أغيّر الاسم.');
+}
+
+async function clsArchive() {
+  if (!clsState.current) return;
+  if (!confirm('تحذف الفصل «' + clsState.current.name + '»؟ الحضور والدرجات بتتحفظ في الشيت.')) return;
+  const data = await clsApi({ action: 'class_op', op: 'class_archive', classId: clsState.current.id });
+  if (data && data.ok) { clsState.current = null; document.getElementById('cls-panel').style.display = 'none'; await clsLoad(); }
+  else alert((data && data.message) || 'مش قادر أحذف الفصل.');
+}
+
+/* ---------- roster ---------- */
+function clsRenderRoster() {
+  const box = document.getElementById('cls-roster');
+  if (!box || !clsState.current) return;
+  const st = clsState.current.students || [];
+  if (!st.length) { box.innerHTML = '<div style="color:#64748B;">مفيش طلبة في الفصل. الصق الأسماء والأكواد فوق.</div>'; return; }
+  box.innerHTML = '<div style="font-size:12px;color:#64748B;margin-bottom:6px;">' + st.length + ' طالب</div>' +
+    st.map(function (s) {
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #E2E8F0;border-radius:8px;margin-bottom:6px;background:#fff;">' +
+        '<div style="font-weight:700;color:#0F172A;">' + esc(s.name || '(بدون اسم)') +
+        ' <span style="font-family:ui-monospace,monospace;font-weight:600;color:#475569;font-size:11px;">' + esc(s.code) + '</span></div>' +
+        '<button type="button" onclick="clsRemoveStudent(\'' + esc(s.code) + '\')" style="padding:4px 9px;border-radius:7px;border:1px solid #FCA5A5;background:#fff;color:#B91C1C;font-size:11px;font-weight:700;cursor:pointer;">شيل</button></div>';
+    }).join('');
+}
+
+function clsClearPaste() {
+  document.getElementById('cls-paste').value = '';
+  document.getElementById('cls-preview').innerHTML = '';
+  clsState.preview = null;
+}
+
+function clsPreviewPaste() {
+  const raw = document.getElementById('cls-paste').value || '';
+  const existing = {};
+  (clsState.current && clsState.current.students ? clsState.current.students : []).forEach(function (s) { existing[s.code] = true; });
+  const lines = raw.split(/\r?\n/);
+  const rows = [];
+  let bad = 0;
+  lines.forEach(function (line) {
+    const t = line.trim();
+    if (!t) return;
+    const parts = t.split(/\t|,|;|\s{2,}/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length < 2) { bad++; return; }
+    const name = parts[0];
+    const code = parts[parts.length - 1].toUpperCase();
+    if (!/^[A-Z]{2}-[A-Z0-9]{4,8}$/.test(code)) { bad++; return; }
+    rows.push({ name: name, code: code, dup: !!existing[code] });
+  });
+  const ready = rows.filter(function (r) { return !r.dup; });
+  const dups = rows.filter(function (r) { return r.dup; });
+  clsState.preview = ready;
+  const box = document.getElementById('cls-preview');
+  box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#0F172A;">اتقرأ ' + rows.length + ' سطر · جاهز ' + ready.length + ' · موجود قبل كده ' + dups.length + ' · محتاج مراجعة ' + bad + '</div>' +
+    (ready.length ? '<div style="max-height:180px;overflow:auto;margin-top:6px;font-size:12px;color:#334155;">' + ready.slice(0, 200).map(function (r) { return '<div>' + esc(r.name) + ' — <span style="font-family:ui-monospace,monospace;">' + esc(r.code) + '</span></div>'; }).join('') + '</div>' : '') +
+    (ready.length ? '<button type="button" onclick="clsApplyPaste()" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">أضف ' + ready.length + ' طالب للفصل</button>' : '');
+}
+
+async function clsApplyPaste() {
+  const rows = clsState.preview || [];
+  if (!rows.length || !clsState.current) return;
+  let ok = 0, fail = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const data = await clsApi({ action: 'class_op', op: 'roster_add', classId: clsState.current.id, code: rows[i].code });
+    if (data && data.ok) ok++; else fail++;
+  }
+  clsClearPaste();
+  await clsLoad();
+  alert('اتضاف ' + ok + ' طالب' + (fail ? (' · ' + fail + ' كود مش موجود في شيت الأكواد') : ''));
+}
+
+async function clsRemoveStudent(code) {
+  if (!clsState.current) return;
+  if (!confirm('تشيل ' + code + ' من الفصل؟')) return;
+  const data = await clsApi({ action: 'class_op', op: 'roster_remove', classId: clsState.current.id, code: code });
+  if (data && data.ok) await clsLoad(); else alert((data && data.message) || 'مش قادر أشيل الطالب.');
+}
+
+/* ---------- attendance ---------- */
+function clsInitAttendance() {
+  const d = document.getElementById('cls-att-date');
+  if (d && !d.value) {
+    const now = new Date();
+    d.value = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+  }
+  clsLoadAttendance();
+}
+
+async function clsLoadAttendance() {
+  if (!clsState.current) return;
+  const date = document.getElementById('cls-att-date').value;
+  const list = document.getElementById('cls-att-list');
+  list.textContent = 'جاري التحميل…';
+  clsState.attDirty = false;
+  document.getElementById('cls-att-bar').style.display = 'none';
+  document.getElementById('cls-att-done').style.display = 'none';
+  try {
+    const data = await clsApi({ action: 'class_op', op: 'attendance_get', classId: clsState.current.id, date: date });
+    if (!data || !data.ok) { list.textContent = (data && data.message) || 'مش قادر أجيب الحضور.'; return; }
+    clsState.att = {};
+    (data.roster || []).forEach(function (s) {
+      const m = data.marks && data.marks[s.code];
+      clsState.att[s.code] = { name: s.name, status: m ? m.status : '' };
+    });
+    const recorded = Object.keys(clsState.att).filter(function (k) { return clsState.att[k].status; }).length;
+    document.getElementById('cls-att-note').textContent = recorded ? ('اليوم ده متسجل بالفعل (' + recorded + ' طالب)') : 'اليوم ده لسه مش متسجل';
+    clsRenderAttendance();
+    clsRenderAbsentWatch(data.stats, data.recordedDays);
+  } catch (e) { list.textContent = 'تعذر الاتصال.'; }
+}
+
+function clsRenderAttendance() {
+  const box = document.getElementById('cls-att-list');
+  const keys = Object.keys(clsState.att);
+  if (!keys.length) { box.innerHTML = '<div style="color:#64748B;">مفيش طلبة في الفصل.</div>'; document.getElementById('cls-att-summary').textContent = ''; return; }
+  box.innerHTML = keys.map(function (code) {
+    const st = clsState.att[code];
+    const status = st.status || 'present';
+    const chip = function (v, label, color) {
+      const on = status === v;
+      return '<button type="button" onclick="clsSetAtt(\'' + esc(code) + '\',\'' + v + '\')" style="padding:5px 9px;border-radius:7px;border:1px solid ' + (on ? color : '#CBD5E1') + ';background:' + (on ? color : '#fff') + ';color:' + (on ? '#fff' : '#334155') + ';font-size:11px;font-weight:700;cursor:pointer;">' + label + '</button>';
+    };
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid ' + (status === 'absent' ? '#FCA5A5' : '#E2E8F0') + ';border-radius:8px;margin-bottom:6px;background:' + (status === 'absent' ? '#FEF2F2' : '#fff') + ';">' +
+      '<div style="font-weight:700;color:#0F172A;font-size:13px;">' + esc(st.name || code) + '</div>' +
+      '<div style="display:flex;gap:4px;">' + chip('present', 'حاضر', '#16A34A') + chip('late', 'متأخر', '#D97706') + chip('absent', 'غايب', '#DC2626') + chip('excused', 'بعذر', '#64748B') + '</div></div>';
+  }).join('');
+  clsAttSummary();
+}
+
+function clsSetAtt(code, status) {
+  if (!clsState.att[code]) return;
+  clsState.att[code].status = status;
+  clsState.attDirty = true;
+  document.getElementById('cls-att-bar').style.display = 'flex';
+  document.getElementById('cls-att-done').style.display = 'none';
+  clsRenderAttendance();
+}
+
+function clsAttSummary() {
+  const keys = Object.keys(clsState.att);
+  let p = 0, a = 0, l = 0, x = 0;
+  keys.forEach(function (k) {
+    const s = clsState.att[k].status || 'present';
+    if (s === 'present') p++; else if (s === 'absent') a++; else if (s === 'late') l++; else if (s === 'excused') x++;
+  });
+  document.getElementById('cls-att-summary').textContent = 'هيتحفظ: حاضر ' + p + ' · متأخر ' + l + ' · غايب ' + a + ' · بعذر ' + x;
+}
+
+async function clsSaveAttendance() {
+  if (!clsState.current) return;
+  const date = document.getElementById('cls-att-date').value;
+  const rows = Object.keys(clsState.att).map(function (code) {
+    return { code: code, name: clsState.att[code].name, status: clsState.att[code].status || 'present' };
+  });
+  const data = await clsApi({ action: 'class_op', op: 'attendance_save', classId: clsState.current.id, date: date, rows: JSON.stringify(rows) });
+  if (data && data.ok) {
+    clsState.attDirty = false;
+    document.getElementById('cls-att-bar').style.display = 'none';
+    const done = document.getElementById('cls-att-done');
+    done.textContent = 'اتسجل حضور ' + data.saved + ' طالب بتاريخ ' + date;
+    done.style.display = '';
+    clsLoadAttendance();
+  } else alert((data && data.message) || 'مش قادر أحفظ الحضور.');
+}
+
+/* ---------- grades ---------- */
+function clsRenderItems() {
+  const box = document.getElementById('cls-items');
+  if (!box || !clsState.current) return;
+  const items = (clsState.items || []).filter(function (i) { return i.classId === clsState.current.id; });
+  if (!items.length) { box.innerHTML = '<span style="color:#64748B;">مفيش عناصر درجات. استخدم «قالب الشيت» أو «+ واجب / امتحان».</span>'; return; }
+  box.innerHTML = items.map(function (i) {
+    const on = clsState.item && clsState.item.id === i.id;
+    return '<button type="button" onclick="clsOpenItem(\'' + esc(i.id) + '\')" style="padding:6px 10px;border-radius:8px;border:1px solid ' + (on ? '#1D4ED8' : '#CBD5E1') + ';background:' + (on ? '#1D4ED8' : '#fff') + ';color:' + (on ? '#fff' : '#0F172A') + ';font-size:12px;font-weight:700;cursor:pointer;">' + esc(i.name) + ' <span style="opacity:.75;">/' + i.max + '</span></button>';
+  }).join('');
+}
+
+async function clsAddTemplate() {
+  if (!clsState.current) return;
+  const tpl = [
+    { type: 'classwork', name: 'أعمال السنة', max: 10 },
+    { type: 'classwork', name: 'الواجب', max: 5 },
+    { type: 'classwork', name: 'السلوك', max: 5 },
+    { type: 'exam', name: 'امتحان الشهر الأول', max: 10 },
+    { type: 'exam', name: 'امتحان الشهر الثاني', max: 10 },
+    { type: 'exam', name: 'امتحان آخر العام', max: 30 }
+  ];
+  if (!confirm('أضيف الـ٦ أعمدة (مجموعها ٧٠) للفصل ده؟')) return;
+  for (let i = 0; i < tpl.length; i++) {
+    await clsApi({ action: 'class_op', op: 'item_add', classId: clsState.current.id, type: tpl[i].type, name: tpl[i].name, max: tpl[i].max });
+  }
+  await clsLoad();
+  clsRenderItems();
+}
+
+async function clsNewItem() {
+  if (!clsState.current) return;
+  const name = prompt('اسم الواجب أو الامتحان؟');
+  if (!name) return;
+  const maxRaw = prompt('الدرجة الكاملة؟', '10');
+  const max = Number(maxRaw);
+  if (!(max > 0)) return alert('الدرجة الكاملة لازم رقم أكبر من صفر.');
+  const type = (prompt('النوع؟ homework / exam / quiz / classwork', 'homework') || 'homework').toLowerCase();
+  const data = await clsApi({ action: 'class_op', op: 'item_add', classId: clsState.current.id, type: type, name: name, max: max });
+  if (data && data.ok) { await clsLoad(); clsRenderItems(); } else alert((data && data.message) || 'مش قادر أضيف العنصر.');
+}
+
+async function clsOpenItem(itemId) {
+  const data = await clsApi({ action: 'class_op', op: 'grades_get', itemId: itemId });
+  if (!data || !data.ok) { alert((data && data.message) || 'مش قادر أفتح الدرجات.'); return; }
+  clsState.item = data.item;
+  clsState.scores = {};
+  (data.roster || []).forEach(function (s) {
+    const sc = data.scores && data.scores[s.code];
+    clsState.scores[s.code] = { name: s.name, score: sc && sc.score !== '' ? sc.score : '' };
+  });
+  clsRenderItems();
+  const grid = document.getElementById('cls-grade-grid');
+  const keys = Object.keys(clsState.scores);
+  document.getElementById('cls-grade-bar').style.display = '';
+  document.getElementById('cls-grade-done').textContent = '';
+  if (!keys.length) { grid.innerHTML = '<div style="color:#64748B;">مفيش طلبة في الفصل.</div>'; return; }
+  grid.innerHTML = '<div style="font-size:12px;font-weight:700;color:#0F172A;margin-bottom:6px;">' + esc(data.item.name) + ' — من ' + data.item.max + '</div>' +
+    keys.map(function (code) {
+      const row = clsState.scores[code];
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #E2E8F0;border-radius:8px;margin-bottom:6px;">' +
+        '<div style="font-weight:700;font-size:13px;color:#0F172A;">' + esc(row.name || code) + '</div>' +
+        '<input type="number" min="0" max="' + data.item.max + '" value="' + (row.score === '' ? '' : row.score) + '" data-score="' + esc(code) + '" style="width:72px;padding:6px;border:1px solid #CBD5E1;border-radius:7px;font-size:13px;text-align:center;" /></div>';
+    }).join('');
+  grid.querySelectorAll('[data-score]').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      const code = inp.getAttribute('data-score');
+      if (clsState.scores[code]) clsState.scores[code].score = inp.value;
+    });
+  });
+}
+
+async function clsSaveGrades() {
+  if (!clsState.item) return;
+  const rows = Object.keys(clsState.scores).map(function (code) {
+    return { code: code, score: clsState.scores[code].score };
+  });
+  const data = await clsApi({ action: 'class_op', op: 'grades_save', itemId: clsState.item.id, rows: JSON.stringify(rows) });
+  if (data && data.ok) document.getElementById('cls-grade-done').textContent = 'اتحفظ ' + data.saved + ' درجة';
+  else alert((data && data.message) || 'مش قادر أحفظ الدرجات.');
+}
+
+function clsExportCsv() {
+  if (!clsState.current) return;
+  const items = (clsState.items || []).filter(function (i) { return i.classId === clsState.current.id; });
+  const students = clsState.current.students || [];
+  let csv = 'Student,Code' + items.map(function (i) { return ',' + i.name.replace(/,/g, ' ') + ' /' + i.max; }).join('') + '\n';
+  students.forEach(function (s) { csv += '"' + (s.name || '') + '",' + s.code + items.map(function () { return ','; }).join('') + '\n'; });
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'grades-' + (clsState.current.name || 'class') + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function clsRenderAbsentWatch(stats, recordedDays) {
+  const box = document.getElementById('cls-absent-watch');
+  if (!box || !clsState.current) return;
+  const roster = clsState.current.students || [];
+  const rows = [];
+  roster.forEach(function (s) {
+    const st = (stats || {})[s.code];
+    if (!st) return;
+    const rec = st.recorded || 0;
+    const att = (st.present || 0) + (st.late || 0);
+    const pct = rec ? Math.round((att / rec) * 100) : 0;
+    if ((st.absent || 0) > 3) rows.push({ name: s.name || s.code, absent: st.absent, pct: pct, rec: rec });
+  });
+  rows.sort(function (a, b) { return b.absent - a.absent; });
+  const head = '<div style="color:#64748B;margin-bottom:6px;">أيام مسجّلة: ' + (recordedDays || 0) + '</div>';
+  if (!rows.length) { box.innerHTML = head + '<div style="color:#16A34A;font-weight:700;">محدش زاد عن ٣ غيابات.</div>'; return; }
+  box.innerHTML = head + rows.map(function (r) {
+    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 9px;border:1px solid #FDE68A;background:#FFFBEB;border-radius:8px;margin-bottom:5px;">' +
+      '<span style="font-weight:700;color:#0F172A;">' + esc(r.name) + '</span>' +
+      '<span style="color:#92400E;font-weight:700;">' + r.absent + ' غياب · حضور ' + r.pct + '% من ' + r.rec + '</span></div>';
+  }).join('');
+}
+
 function setTeacherView(view) {
-  const panels = { codes: 'codes-view', questions: 'qbank', feedback: 'feedback-view', asks: 'asks-view' };
+  const panels = { codes: 'codes-view', classes: 'classes-view', questions: 'qbank', feedback: 'feedback-view', asks: 'asks-view' };
   Object.keys(panels).forEach(k => {
     const el = document.getElementById(panels[k]);
     if (el) el.style.display = (k === view) ? '' : 'none';
@@ -704,6 +1142,7 @@ function setTeacherView(view) {
   if (view === 'questions') { try { qLoad(); } catch (e) {} }
   if (view === 'feedback') { try { loadFeedback(dashState.passcode); } catch (e) {} }
   if (view === 'asks') { try { loadAsks(dashState.passcode); } catch (e) {} }
+  if (view === 'classes') { try { clsLoad(); } catch (e) {} }
 }
 
 function starsText(n) {
