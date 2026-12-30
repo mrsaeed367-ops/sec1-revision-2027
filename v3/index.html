@@ -1233,7 +1233,7 @@ async function initAccessGate() {
 }
 
 /* ---------------- question bank from the server ---------------- */
-const QBANK_KEY = 'ae_sec1_2027_qbank_v1';
+const QBANK_KEY = 'ae_sec1_2027_qbank_v2';
 const QBANK_TTL_MS = 15 * 60 * 1000;
 let qbankItems = [];
 
@@ -1365,6 +1365,10 @@ function applyServerBank(items) {
   return (vocab.length + grammar.length + rewrite.length + exam.length) > 0;
 }
 
+function hasImportedBank(items) {
+  return (items || []).some(q => isImportedBank(q && q.id));
+}
+
 function renderBankSections() {
   try { renderVocab(); } catch (e) {}
   try { renderGrammar(); } catch (e) {}
@@ -1378,7 +1382,7 @@ let serverBankApplied = false;
 async function loadServerQuestions() {
   const cached = loadQbankFromCache();
   if (cached && cached.items.length) {
-    if (!serverBankApplied && applyServerBank(cached.items)) {
+    if (!serverBankApplied && hasImportedBank(cached.items) && applyServerBank(cached.items)) {
       serverBankApplied = true;
       renderBankSections();
     }
@@ -1393,7 +1397,7 @@ async function loadServerQuestions() {
     clearTimeout(timer);
     const data = await res.json();
     if (data && data.ok && Array.isArray(data.items)) {
-      if (applyServerBank(data.items)) {
+      if (hasImportedBank(data.items) && applyServerBank(data.items)) {
         serverBankApplied = true;
         renderBankSections();
         const panel = document.getElementById('qbank-panel');
