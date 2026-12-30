@@ -852,17 +852,39 @@ function getOrCreateDeviceId() {
   }
 }
 
+function hashParts(parts) {
+  var raw = parts.map(function (x) { return (x === undefined || x === null) ? '' : String(x); }).join('|');
+  var h = 2166136261;
+  for (var i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return 'hw-' + (h >>> 0).toString(36) + '-' + raw.length.toString(36);
+}
+
+/* hwc: only signals that are identical across every browser on one phone. */
+function getHardwareCore() {
+  try {
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e1) { tz = ''; }
+    return hashParts([
+      screen.width || '',
+      screen.height || '',
+      window.devicePixelRatio || '',
+      navigator.platform || '',
+      navigator.language || '',
+      tz
+    ]);
+  } catch (e) {
+    return '';
+  }
+}
+
+/* hw: richer fingerprint, kept for the record only — never compared. */
 function getHardwareId() {
   try {
-    var parts = [];
-    parts.push((screen.width || 0) + 'x' + (screen.height || 0));
-    parts.push(String(window.devicePixelRatio || 1));
-    parts.push(navigator.platform || '');
     var ua = navigator.userAgent || '';
     var os = (ua.match(/\(([^)]+)\)/) || ['', ''])[1] || '';
-    parts.push(os);
-    parts.push(navigator.language || '');
-    try { parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e1) { parts.push(''); }
     var gl = '';
     try {
       var c = document.createElement('canvas');
@@ -873,14 +895,7 @@ function getHardwareId() {
         if (!gl) gl = g.getParameter(g.RENDERER) || '';
       }
     } catch (e2) {}
-    parts.push(gl);
-    var raw = parts.join('|');
-    var h = 2166136261;
-    for (var i = 0; i < raw.length; i++) {
-      h ^= raw.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return 'hw-' + (h >>> 0).toString(36) + '-' + raw.length.toString(36);
+    return hashParts([getHardwareCore(), os, gl]);
   } catch (e) {
     return '';
   }
@@ -1104,6 +1119,7 @@ async function handleAccessSubmit(e) {
     device: device,
     deviceInfo: getDeviceInfo(),
     hw: getHardwareId(),
+    hwc: getHardwareCore(),
     score: getScoreSummary(),
     section: state.tab
   };
@@ -1186,6 +1202,8 @@ async function initAccessGate() {
       device: getOrCreateDeviceId(),
       deviceInfo: getDeviceInfo(),
       hw: getHardwareId(),
+      hwc: getHardwareCore(),
+    hwc: getHardwareCore(),
       score: getScoreSummary(),
       section: state.tab
     }, 12000);
