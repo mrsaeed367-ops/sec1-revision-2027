@@ -187,6 +187,7 @@
         <p>Live student progress &amp; session log (Cairo time)</p>
       </div>
       <div class="header-actions">
+        <a href="/" id="back-link" style="padding:8px 14px;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;">رجوع لصفحة الطالب</a>
         <span id="last-updated" class="meta-time"></span>
         <button id="refresh-btn" type="button" class="btn-outline">Refresh</button>
         <button id="signout-btn" type="button" class="btn-outline">Sign Out</button>
@@ -195,6 +196,14 @@
   </header>
 
   <main class="container">
+    <div id="view-switch" style="position:sticky;top:0;z-index:40;display:flex;gap:8px;padding:8px 0 10px;background:linear-gradient(#F1F5F9 70%,rgba(241,245,249,0));margin-bottom:4px;">
+      <button type="button" id="view-codes-btn" onclick="setTeacherView('codes')"
+        style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">الأكواد</button>
+      <button type="button" id="view-questions-btn" onclick="setTeacherView('questions')"
+        style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">الأسئلة</button>
+    </div>
+
+    <div id="codes-view">
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Active Today</div>
@@ -243,6 +252,8 @@
         <tbody id="students-tbody"></tbody>
       </table>
     </div>
+    </div>
+
   <section id="qbank" style="margin-top:32px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
       <div>
@@ -560,6 +571,28 @@ function signOutTeacher(msg) {
   if (msg) showGateError(msg);
 }
 
+function setTeacherView(view) {
+  const isQuestions = view === 'questions';
+  const codes = document.getElementById('codes-view');
+  const qb = document.getElementById('qbank');
+  const bCodes = document.getElementById('view-codes-btn');
+  const bQs = document.getElementById('view-questions-btn');
+  if (codes) codes.style.display = isQuestions ? 'none' : '';
+  if (qb) qb.style.display = isQuestions ? '' : 'none';
+  if (bCodes) {
+    bCodes.style.background = isQuestions ? '#FFFFFF' : '#1D4ED8';
+    bCodes.style.color = isQuestions ? '#0F172A' : '#fff';
+    bCodes.style.borderColor = isQuestions ? '#CBD5E1' : '#1D4ED8';
+  }
+  if (bQs) {
+    bQs.style.background = isQuestions ? '#1D4ED8' : '#FFFFFF';
+    bQs.style.color = isQuestions ? '#fff' : '#0F172A';
+    bQs.style.borderColor = isQuestions ? '#1D4ED8' : '#CBD5E1';
+  }
+  try { window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+  if (isQuestions) { try { qLoad(); } catch (e) {} }
+}
+
 // Event wiring
 document.getElementById("teacher-form").addEventListener("submit", e => {
   e.preventDefault();
@@ -743,6 +776,7 @@ document.getElementById("q-list").addEventListener("click", async e => {
 
 // Auto-restore passcode for current tab session
 (function initTeacherGate() {
+  setTeacherView('codes');
   let saved = "";
   try { saved = sessionStorage.getItem(PASS_STORAGE_KEY) || ""; } catch (e) {}
   if (saved) loadDashboard(saved, true);
