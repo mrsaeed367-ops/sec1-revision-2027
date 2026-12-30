@@ -235,11 +235,65 @@
             <th class="sortable" data-sort="minutes">Minutes <span class="sort-arrow"></span></th>
             <th class="sortable" data-sort="score">Score <span class="sort-arrow"></span></th>
             <th>Stopped At</th>
+            <th class="sortable" data-sort="rebinds">Rebinds <span class="sort-arrow"></span></th>
+            <th>Flagged</th>
+            <th>Device</th>
           </tr>
         </thead>
         <tbody id="students-tbody"></tbody>
       </table>
     </div>
+  <section id="qbank" style="margin-top:32px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;font-size:16px;font-weight:700;color:#0F172A;">Question Bank</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#64748B;">The questions the student page loads from the server.</p>
+      </div>
+      <button type="button" id="q-new" style="padding:8px 14px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">+ New question</button>
+    </div>
+
+    <div id="q-form-wrap" style="display:none;border:1px solid #E2E8F0;border-radius:10px;padding:16px;margin-bottom:16px;background:#F8FAFC;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <label style="font-size:12px;font-weight:600;color:#334155;">Section
+          <select id="q-section" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;">
+            <option value="vocab">Vocabulary</option><option value="grammar">Grammar</option>
+            <option value="rewrite">Rewrite</option><option value="hamlet">Hamlet</option>
+            <option value="poetry">Poetry</option><option value="exam">Model Exam</option>
+          </select>
+        </label>
+        <label style="font-size:12px;font-weight:600;color:#334155;">Type
+          <select id="q-type" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;">
+            <option value="mcq">Multiple choice</option><option value="short">Short answer</option>
+          </select>
+        </label>
+      </div>
+      <label style="display:block;font-size:12px;font-weight:600;color:#334155;margin-top:10px;">Question
+        <textarea id="q-text" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;font-family:inherit;"></textarea>
+      </label>
+      <div id="q-mcq" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+        <label style="font-size:12px;color:#334155;">A <input id="q-opt1" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;"></label>
+        <label style="font-size:12px;color:#334155;">B <input id="q-opt2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;"></label>
+        <label style="font-size:12px;color:#334155;">C <input id="q-opt3" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;"></label>
+        <label style="font-size:12px;color:#334155;">D <input id="q-opt4" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;"></label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:10px;">
+        <label style="font-size:12px;font-weight:600;color:#334155;">Answer
+          <input id="q-answer" placeholder="1-4 or text" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;color:#334155;">Explanation
+          <input id="q-expl" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;">
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" id="q-save" style="padding:8px 16px;border-radius:8px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Save question</button>
+        <button type="button" id="q-cancel" style="padding:8px 16px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:#334155;font-size:13px;font-weight:600;cursor:pointer;">Cancel</button>
+        <span id="q-msg" style="font-size:12px;color:#64748B;align-self:center;"></span>
+      </div>
+    </div>
+
+    <div id="q-list" style="font-size:13px;color:#64748B;">Loading…</div>
+  </section>
+
   </main>
 </div>
 
@@ -378,7 +432,7 @@ function renderTable() {
 
   const tbody = document.getElementById("students-tbody");
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No matching students found.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No matching students found.</td></tr>`;
     return;
   }
 
@@ -417,6 +471,9 @@ function renderTable() {
         <td><strong>${s.minutes || 0}</strong> <span class="muted">min</span></td>
         <td>${s.score ? `<strong>${esc(s.score)}</strong>` : `<span class="muted">—</span>`}</td>
         <td>${secHtml}</td>
+        <td>${s.rebinds ? `<strong>${s.rebinds}</strong>` : `<span class="muted">0</span>`}</td>
+        <td>${s.flagged ? `<span class="badge badge-blocked">${esc(s.flagged)}</span>` : `<span class="muted">—</span>`}</td>
+        <td><button type="button" class="sess-toggle" data-reset="${esc(s.code)}">فك ربط</button></td>
       </tr>
     `;
 
@@ -430,7 +487,7 @@ function renderTable() {
       `).join("");
       html += `
         <tr class="sess-detail-row">
-          <td colspan="7"><div class="sess-list">${items}</div></td>
+          <td colspan="10"><div class="sess-list">${items}</div></td>
         </tr>
       `;
     }
@@ -473,6 +530,7 @@ async function loadDashboard(passcode, fromGate) {
       return;
     }
     dashState.passcode = passcode;
+    qLoad();
     dashState.students = data.students || [];
     try { sessionStorage.setItem(PASS_STORAGE_KEY, passcode); } catch (e) {}
     document.getElementById("teacher-gate").classList.add("hidden");
@@ -546,12 +604,141 @@ document.querySelectorAll("th.sortable").forEach(th => {
   });
 });
 
-document.getElementById("students-tbody").addEventListener("click", e => {
+document.getElementById("students-tbody").addEventListener("click", async e => {
+  const resetBtn = e.target.closest("[data-reset]");
+  if (resetBtn) {
+    const code = resetBtn.getAttribute("data-reset");
+    if (!confirm("فك ربط جهاز الكود " + code + "؟ الطالب هيدخل من أي جهاز ويتربط بيه من جديد.")) return;
+    try {
+      const res = await fetch(ACCESS_API_URL + "?action=resetdevice&key=" + encodeURIComponent(dashState.passcode) + "&code=" + encodeURIComponent(code) + "&_=" + Date.now());
+      const data = await res.json();
+      if (data && data.ok) { alert(data.message || "تم فك الربط."); loadDashboard(dashState.passcode, false); }
+      else alert((data && data.message) || "مش تم.");
+    } catch (err) { alert("تعذر الاتصال."); }
+    return;
+  }
   const btn = e.target.closest("[data-expand]");
   if (!btn) return;
   const code = btn.getAttribute("data-expand");
   dashState.expandedCodes[code] = !dashState.expandedCodes[code];
   renderTable();
+});
+
+// ---------------- question bank ----------------
+const qState = { items: [], editingId: "" };
+
+async function qApi(payload) {
+  const res = await fetch(ACCESS_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ pass: dashState.passcode }, payload))
+  });
+  return await res.json();
+}
+
+function qMsg(text) {
+  const el = document.getElementById("q-msg");
+  if (el) el.textContent = text || "";
+}
+
+function qOpenForm(item) {
+  qState.editingId = item ? item.id : "";
+  document.getElementById("q-form-wrap").style.display = "block";
+  document.getElementById("q-section").value = item ? item.section : "vocab";
+  document.getElementById("q-type").value = item ? item.type : "mcq";
+  document.getElementById("q-text").value = item ? item.question : "";
+  document.getElementById("q-opt1").value = item ? item.opt1 : "";
+  document.getElementById("q-opt2").value = item ? item.opt2 : "";
+  document.getElementById("q-opt3").value = item ? item.opt3 : "";
+  document.getElementById("q-opt4").value = item ? item.opt4 : "";
+  document.getElementById("q-answer").value = item ? item.answer : "";
+  document.getElementById("q-expl").value = item ? item.explanation : "";
+  qMsg(item ? "Editing " + item.id : "");
+  qToggleType();
+}
+
+function qToggleType() {
+  const t = document.getElementById("q-type").value;
+  document.getElementById("q-mcq").style.display = t === "mcq" ? "grid" : "none";
+}
+
+async function qLoad() {
+  const list = document.getElementById("q-list");
+  try {
+    const data = await qApi({ action: "list_questions" });
+    if (!data || !data.ok) {
+      list.innerHTML = `<span style="color:#B91C1C;">${esc((data && data.message) || "Could not load questions.")}</span>`;
+      return;
+    }
+    qState.items = data.items || [];
+    if (!qState.items.length) {
+      list.innerHTML = "No questions yet. The student page keeps its built-in set until the first one is added.";
+      return;
+    }
+    list.innerHTML = qState.items.map(q => `
+      <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border-top:1px solid #F1F5F9;padding:10px 0;">
+        <div style="min-width:0;">
+          <div style="font-weight:600;color:#0F172A;">${esc(q.question)}</div>
+          <div style="font-size:11px;color:#64748B;margin-top:3px;">${esc(q.section)} · ${esc(q.type)} · answer ${esc(q.answer)} · ${esc(q.id)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button type="button" data-qedit="${esc(q.id)}" style="padding:5px 10px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;font-size:12px;cursor:pointer;">Edit</button>
+          <button type="button" data-qdel="${esc(q.id)}" style="padding:5px 10px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;font-size:12px;cursor:pointer;">Delete</button>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) {
+    list.innerHTML = `<span style="color:#B91C1C;">Could not reach the server.</span>`;
+  }
+}
+
+document.getElementById("q-type").addEventListener("change", qToggleType);
+document.getElementById("q-new").addEventListener("click", () => qOpenForm(null));
+document.getElementById("q-cancel").addEventListener("click", () => {
+  document.getElementById("q-form-wrap").style.display = "none";
+});
+
+document.getElementById("q-save").addEventListener("click", async () => {
+  const payload = {
+    action: qState.editingId ? "update_question" : "add_question",
+    section: document.getElementById("q-section").value,
+    type: document.getElementById("q-type").value,
+    question: document.getElementById("q-text").value,
+    opt1: document.getElementById("q-opt1").value,
+    opt2: document.getElementById("q-opt2").value,
+    opt3: document.getElementById("q-opt3").value,
+    opt4: document.getElementById("q-opt4").value,
+    answer: document.getElementById("q-answer").value,
+    explanation: document.getElementById("q-expl").value
+  };
+  if (qState.editingId) payload.id = qState.editingId;
+  qMsg("Saving…");
+  const data = await qApi(payload);
+  if (data && data.ok) {
+    qMsg("Saved.");
+    document.getElementById("q-form-wrap").style.display = "none";
+    qLoad();
+  } else {
+    qMsg((data && data.message) || "Not saved.");
+  }
+});
+
+document.getElementById("q-list").addEventListener("click", async e => {
+  const editBtn = e.target.closest("[data-qedit]");
+  if (editBtn) {
+    const id = editBtn.getAttribute("data-qedit");
+    const item = qState.items.find(x => x.id === id);
+    if (item) qOpenForm(item);
+    return;
+  }
+  const delBtn = e.target.closest("[data-qdel]");
+  if (delBtn) {
+    const id = delBtn.getAttribute("data-qdel");
+    if (!confirm("Delete this question?")) return;
+    const data = await qApi({ action: "delete_question", id: id });
+    if (data && data.ok) qLoad();
+    else alert((data && data.message) || "Not deleted.");
+  }
 });
 
 // Auto-restore passcode for current tab session
