@@ -1021,12 +1021,13 @@ function sendSessionClose(reason) {
   p.score = getScoreSummary();
   p.section = state.tab;
   const url = apiUrl(p);
-  try {
-    if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
-  } catch (e) {}
+  /* keepalive GET survives unload and is what the API answers reliably;
+     sendBeacon stays as the fallback if fetch is unavailable. */
   try {
     fetch(url, { method: 'GET', redirect: 'follow', keepalive: true }).catch(function () {});
-  } catch (e) {}
+  } catch (e) {
+    try { if (navigator.sendBeacon) navigator.sendBeacon(url); } catch (e2) {}
+  }
 }
 
 function startProgressTracking(token) {
