@@ -1385,6 +1385,8 @@ async function loadServerQuestions() {
     if (!serverBankApplied && hasImportedBank(cached.items) && applyServerBank(cached.items)) {
       serverBankApplied = true;
       renderBankSections();
+      const p0 = document.getElementById('qbank-panel');
+      if (p0) p0.classList.add('hidden');
     }
     qbankItems = panelOnly(cached.items);
     renderQbank();
