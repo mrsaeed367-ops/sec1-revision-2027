@@ -515,7 +515,7 @@ tailwind.config = {
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Poem Video — On His Blindness</h2>
-            <p class="ar text-xs text-slate-500">شرح القصيدة بالفيديو — ٣:٣٨</p>
+            <p class="ar text-xs text-slate-500">شرح القصيدة بالفيديو — ٣:٤٠</p>
           </div>
           <button onclick="closePoemVideo()" id="poem-close-player" class="hidden text-xs px-2.5 py-1 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium">إغلاق</button>
         </div>
@@ -523,7 +523,7 @@ tailwind.config = {
           <button type="button" onclick="openPoemVideo()" class="text-left bg-white border border-slate-200 rounded-md p-3.5 flex flex-col gap-1.5 hover:border-brand-600 hover:shadow-sm transition">
             <div class="flex items-start justify-between gap-2">
               <span class="text-xs font-bold text-slate-900 leading-snug">On His Blindness — Poem Walkthrough</span>
-              <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">3:38</span>
+              <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">3:40</span>
             </div>
             <span class="ar text-xs text-slate-600">قصيدة أون هيز بلايندنس — شرح القصيدة كاملة</span>
             <span class="text-[11px] font-semibold text-brand-600 mt-0.5">شاهد الشرح &rarr;</span>
@@ -532,10 +532,13 @@ tailwind.config = {
         <div id="poem-player-wrap" class="hidden rounded-lg overflow-hidden border border-slate-300 bg-slate-950">
           <div class="px-3 py-2 flex items-center justify-between text-xs text-slate-200 bg-slate-900">
             <span id="poem-player-title" class="font-medium"></span>
-            <a id="poem-player-ext" href="#" target="_blank" rel="noopener" class="text-blue-300 hover:underline font-medium">فتح في Drive</a>
+            <a id="poem-player-ext" href="#" target="_blank" rel="noopener" class="text-blue-300 hover:underline font-medium">فتح الملف</a>
           </div>
-          <div class="relative w-full" style="padding-top:56.25%;">
-            <iframe id="poem-player-frame" src="" class="absolute inset-0 w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+          <video id="poem-video" controls playsinline preload="metadata" controlsList="nodownload" poster="posters/on_his_blindness_720p.jpg" class="w-full block bg-black" style="max-height:70vh">
+            <source src="videos/on_his_blindness_720p.mp4" type="video/mp4">
+          </video>
+          <div class="p-2 bg-slate-900">
+            <button type="button" id="poem-fs" onclick="fullscreenPoemVideo()" class="w-full flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded-md border border-brand-600 bg-brand-50 text-brand-700 font-semibold">&#9974; شاهد بالحجم الكامل</button>
           </div>
         </div>
       </div>
@@ -1027,26 +1030,42 @@ function openAhmedVideo(i) {
   }
 }
 
-const POEM_VIDEO = { en: 'On His Blindness — Poem Walkthrough', ar: 'قصيدة أون هيز بلايندنس', dur: '3:38', id: '1PbSl-YDQ4cXsGbkCmXi3qJghlXkx9U89' };
+const POEM_VIDEO = { en: 'On His Blindness — Poem Walkthrough', ar: 'قصيدة أون هيز بلايندنس', dur: '3:40', file: 'videos/on_his_blindness_720p.mp4', poster: 'posters/on_his_blindness_720p.jpg' };
 
 function openPoemVideo() {
   const t = document.getElementById('poem-player-title');
   const ext = document.getElementById('poem-player-ext');
-  const frame = document.getElementById('poem-player-frame');
+  const vid = document.getElementById('poem-video');
   const wrap = document.getElementById('poem-player-wrap');
   const close = document.getElementById('poem-close-player');
   if (t) t.textContent = POEM_VIDEO.en + ' — ' + POEM_VIDEO.ar + ' (' + POEM_VIDEO.dur + ')';
-  if (ext) ext.href = 'https://drive.google.com/file/d/' + POEM_VIDEO.id + '/view';
-  if (frame) frame.src = 'https://drive.google.com/file/d/' + POEM_VIDEO.id + '/preview';
+  if (ext) ext.href = POEM_VIDEO.file;
+  if (vid) { try { vid.currentTime = 0; const pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
   if (wrap) { wrap.classList.remove('hidden'); try { wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
   if (close) close.classList.remove('hidden');
 }
 
+function fullscreenPoemVideo() {
+  const vid = document.getElementById('poem-video');
+  if (!vid) return;
+  try {
+    if (vid.requestFullscreen) vid.requestFullscreen();
+    else if (vid.webkitRequestFullscreen) vid.webkitRequestFullscreen();
+    else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+  } catch (e) {}
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      const p = screen.orientation.lock('landscape');
+      if (p && p.catch) p.catch(function () {});
+    }
+  } catch (e) {}
+}
+
 function closePoemVideo() {
-  const frame = document.getElementById('poem-player-frame');
+  const vid = document.getElementById('poem-video');
   const wrap = document.getElementById('poem-player-wrap');
   const close = document.getElementById('poem-close-player');
-  if (frame) frame.src = '';
+  if (vid) { try { vid.pause(); } catch (e) {} }
   if (wrap) wrap.classList.add('hidden');
   if (close) close.classList.add('hidden');
 }
@@ -1075,7 +1094,7 @@ function sectionVideoHtml(key) {
       <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs text-slate-200 bg-slate-900">
         <span id="svp-${key}-title" class="font-medium"></span>
         <span class="flex items-center gap-2 shrink-0">
-          <a id="svp-${key}-ext" href="#" target="_blank" rel="noopener" class="text-blue-300 hover:underline font-medium">فتح في Drive</a>
+          <a id="svp-${key}-ext" href="#" target="_blank" rel="noopener" class="text-blue-300 hover:underline font-medium">فتح الملف</a>
           <button type="button" onclick="closeSectionVideo('${key}')" class="px-2 py-0.5 rounded border border-slate-600 text-slate-200 font-medium">إغلاق</button>
         </span>
       </div>
