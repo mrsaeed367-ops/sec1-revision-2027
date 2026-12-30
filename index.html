@@ -76,7 +76,7 @@ tailwind.config = {
       </div>
 
       <div id="panel-student" class="space-y-4">
-      <div class="space-y-1">
+      <div id="signin-intro" class="space-y-1">
         <h2 class="text-sm font-semibold text-slate-900">Student Sign In</h2>
         <p class="ar text-xs text-slate-500">ادخل بكود التفعيل، أو بالإيميل والباسورد. الحساب بيفتح على جهاز واحد بس في نفس الوقت.</p>
       </div>
@@ -122,8 +122,7 @@ tailwind.config = {
           <p class="ar text-xs text-slate-500">اكتب اسمك الحقيقي زي ما هو في المدرسة. ده مش اسم مستخدم — المستر بيشوف الاسم عشان يعرف مين فتح الكود.</p>
         </div>
         <div>
-          <label for="access-name-input" class="block text-xs font-medium text-slate-700 mb-1.5 ar">اسم الطالب</label>
-          <input id="access-name-input" type="text" autocomplete="name" spellcheck="false" placeholder="مثال: أحمد محمد علي"
+          <input id="access-name-input" type="text" autocomplete="name" spellcheck="false" aria-label="اسم الطالب" placeholder="مثال: أحمد محمد علي"
             class="ar w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-sm text-slate-900" />
         </div>
         <div id="access-name-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium ar"></div>
@@ -1843,8 +1842,10 @@ function openNameStep() {
   const form = document.getElementById('access-form');
   const modeRow = document.getElementById('login-mode-row');
   const namePanel = document.getElementById('panel-name');
+  const intro = document.getElementById('signin-intro');
   if (form) form.classList.add('hidden');
   if (modeRow) modeRow.classList.add('hidden');
+  if (intro) intro.classList.add('hidden');
   if (namePanel) namePanel.classList.remove('hidden');
   const err = document.getElementById('access-error');
   if (err) err.classList.add('hidden');
@@ -1859,9 +1860,11 @@ function closeNameStep() {
   const form = document.getElementById('access-form');
   const modeRow = document.getElementById('login-mode-row');
   const namePanel = document.getElementById('panel-name');
+  const intro = document.getElementById('signin-intro');
   if (namePanel) namePanel.classList.add('hidden');
   if (form) form.classList.remove('hidden');
   if (modeRow) modeRow.classList.remove('hidden');
+  if (intro) intro.classList.remove('hidden');
 }
 
 async function submitStudentName() {
