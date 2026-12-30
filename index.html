@@ -1233,7 +1233,7 @@ async function initAccessGate() {
 }
 
 /* ---------------- question bank from the server ---------------- */
-const QBANK_KEY = 'ae_sec1_2027_qbank_v1';
+const QBANK_KEY = 'ae_sec1_2027_qbank_v2';
 const QBANK_TTL_MS = 15 * 60 * 1000;
 let qbankItems = [];
 
@@ -1326,9 +1326,68 @@ function panelOnly(items) {
   return (items || []).filter(q => !isImportedBank(q.id));
 }
 
+/* The sections draw their questions from the sheet through action=questions.
+   DATA above stays in the page as the offline fallback. */
+function applyServerBank(items) {
+  const by = s => (items || []).filter(q => String(q.section || '').toLowerCase() === s);
+  const vocab = by('vocab'), grammar = by('grammar'), rewrite = by('rewrite'), exam = by('exam');
+  const opts = q => [q.opt1 || '', q.opt2 || '', q.opt3 || '', q.opt4 || ''];
+  const num = q => { const n = Number(q.answer); return (n >= 1 && n <= 4) ? n : 1; };
+
+  if (vocab.length) {
+    DATA.vocab = vocab.map((q, i) => {
+      const o = opts(q), c = num(q);
+      return { id: i + 1, q: q.question || '', options: o, correct: c, ar: q.explanation || '', en: q.en || '', ans_word: o[c - 1] || '' };
+    });
+  }
+  if (grammar.length) {
+    DATA.grammar = grammar.map((q, i) => {
+      const o = opts(q), c = num(q);
+      return { id: i + 1, q: q.question || '', options: o, correct: c, ar: q.explanation || '', en: q.en || '', topic: q.topic || '', ans_word: o[c - 1] || '' };
+    });
+  }
+  if (rewrite.length) {
+    DATA.rewrite = rewrite.map((q, i) => ({
+      id: i + 1, sentence: q.question || '', cue: q.opt1 || '', answer: q.answer || '',
+      ar: q.explanation || '', topic: q.topic || '', en: q.en || ''
+    }));
+  }
+  if (exam.length) {
+    const reading = exam.filter(q => String(q.topic || '') === 'reading');
+    const paper2 = exam.filter(q => String(q.topic || '') !== 'reading');
+    if (reading.length) {
+      DATA.model_exam.paper1.reading.questions = reading.map((q, i) => [i + 1, q.question || '', opts(q), num(q), q.explanation || '']);
+    }
+    if (paper2.length) {
+      DATA.model_exam.paper2.mcq = paper2.map((q, i) => [i + 1, q.question || '', opts(q), num(q), q.explanation || '']);
+    }
+  }
+  return (vocab.length + grammar.length + rewrite.length + exam.length) > 0;
+}
+
+function hasImportedBank(items) {
+  return (items || []).some(q => isImportedBank(q && q.id));
+}
+
+function renderBankSections() {
+  try { renderVocab(); } catch (e) {}
+  try { renderGrammar(); } catch (e) {}
+  try { renderRewrite(); } catch (e) {}
+  try { renderExam(); } catch (e) {}
+  try { updateGlobalScore(); } catch (e) {}
+}
+
+let serverBankApplied = false;
+
 async function loadServerQuestions() {
   const cached = loadQbankFromCache();
   if (cached && cached.items.length) {
+    if (!serverBankApplied && hasImportedBank(cached.items) && applyServerBank(cached.items)) {
+      serverBankApplied = true;
+      renderBankSections();
+      const p0 = document.getElementById('qbank-panel');
+      if (p0) p0.classList.add('hidden');
+    }
     qbankItems = panelOnly(cached.items);
     renderQbank();
   }
@@ -1340,6 +1399,12 @@ async function loadServerQuestions() {
     clearTimeout(timer);
     const data = await res.json();
     if (data && data.ok && Array.isArray(data.items)) {
+      if (hasImportedBank(data.items) && applyServerBank(data.items)) {
+        serverBankApplied = true;
+        renderBankSections();
+        const panel = document.getElementById('qbank-panel');
+        if (panel) panel.classList.add('hidden');
+      }
       qbankItems = panelOnly(data.items);
       try { localStorage.setItem(QBANK_KEY, JSON.stringify({ ts: Date.now(), items: qbankItems })); } catch (e) {}
       renderQbank();
