@@ -1315,10 +1315,21 @@ function loadQbankFromCache() {
   } catch (e) { return null; }
 }
 
+/* The imported built-in bank (Q-VOC/Q-GRA/Q-RWT/Q-EXR/Q-EXM) is not shown in
+   this "new questions" panel; it is wired into the sections themselves. */
+const IMPORTED_ID_PREFIXES = ['Q-VOC-', 'Q-GRA-', 'Q-RWT-', 'Q-EXR-', 'Q-EXM-'];
+function isImportedBank(id) {
+  const v = String(id || '');
+  return IMPORTED_ID_PREFIXES.some(p => v.indexOf(p) === 0);
+}
+function panelOnly(items) {
+  return (items || []).filter(q => !isImportedBank(q.id));
+}
+
 async function loadServerQuestions() {
   const cached = loadQbankFromCache();
   if (cached && cached.items.length) {
-    qbankItems = cached.items;
+    qbankItems = panelOnly(cached.items);
     renderQbank();
   }
   if (cached && (Date.now() - (cached.ts || 0)) < QBANK_TTL_MS) return;
@@ -1329,7 +1340,7 @@ async function loadServerQuestions() {
     clearTimeout(timer);
     const data = await res.json();
     if (data && data.ok && Array.isArray(data.items)) {
-      qbankItems = data.items;
+      qbankItems = panelOnly(data.items);
       try { localStorage.setItem(QBANK_KEY, JSON.stringify({ ts: Date.now(), items: qbankItems })); } catch (e) {}
       renderQbank();
     }
