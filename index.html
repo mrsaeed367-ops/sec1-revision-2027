@@ -133,6 +133,22 @@ tailwind.config = {
       </div>
       </div>
 
+      <div id="panel-preview" class="hidden space-y-3">
+        <div class="space-y-1">
+          <h2 class="ar text-sm font-semibold text-slate-900">معاينة الطالب</h2>
+          <p class="ar text-xs text-slate-500">اكتب كود المعلم. المعاينة مش بتاخد كود طالب ومش بتسجل أي حاجة.</p>
+        </div>
+        <div>
+          <input id="preview-pass-input" type="password" autocomplete="off" spellcheck="false" aria-label="كود المعلم" placeholder="كود المعلم"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-sm text-slate-900" dir="ltr" />
+        </div>
+        <div id="preview-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium ar"></div>
+        <button id="preview-btn" type="button" onclick="submitPreviewPass()"
+          class="ar w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">افتح المعاينة</button>
+        <button type="button" onclick="closePreviewStep()"
+          class="ar w-full py-2 rounded-lg border border-slate-300 text-slate-600 font-medium text-xs">إلغاء</button>
+      </div>
+
       <div id="panel-teacher" class="hidden space-y-3">
         <div class="space-y-1">
           <h2 class="text-sm font-semibold text-slate-900">Teacher Sign In</h2>
@@ -147,6 +163,14 @@ tailwind.config = {
         <button id="teacher-submit-btn" type="button" onclick="submitTeacherPass()"
           class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition">دخول</button>
       </div>
+    </div>
+
+    <div id="signin-preview-row" class="pt-1">
+      <button id="preview-eye" type="button" onclick="openPreviewStep()" aria-label="معاينة الطالب"
+        class="w-full py-2.5 rounded-lg border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="ar text-xs font-semibold">معاينة الطالب</span>
+      </button>
     </div>
 
     <div id="signin-help-row" class="border-t border-slate-100 pt-4 flex items-center justify-between text-xs text-slate-500">
@@ -875,8 +899,8 @@ const AHMED_VIDEOS = [
   { key: 'future_forms', en: 'Future Forms', ar: 'أشكال المستقبل', dur: '4:03', id: '1dfraWJCCaN518OsAX_XAQWdVvw0weowU' },
   { key: 'quantifiers', en: 'Quantifiers', ar: 'محددات الكمية', dur: '3:43', id: '1aQVcNgiGqorSC9BuNII-I21qNLGxj96I' },
   { key: 'general_patterns', en: 'Gerunds, Stative Verbs & Agreement', ar: 'أسماء الفعل وأفعال الحالة والمطابقة', dur: '4:02', id: '1zgxTq4qy358JOaK0qs-59gqR0PAPsn4D' },
-  { key: 'past_cont', en: 'Past Continuous', ar: 'الماضي المستمر', dur: '3:04', id: '1JgH3WtNGqvcooti3LwDs_4QdAaG1swM' },
-  { key: 'past_perfect', en: 'Past Perfect', ar: 'الماضي التام', dur: '2:57', id: '1T_Zz0MhpoIoXv3Z0YtVDPVLLkmp6jaQe' },
+  { key: 'past_cont', en: 'Past Continuous', ar: 'الماضي المستمر', dur: '3:10', id: '16OUm9h8kbnh7k7o8eGBJ1mOgCLFuOhgf' },
+  { key: 'past_perfect', en: 'Past Perfect', ar: 'الماضي التام', dur: '2:57', id: '1ktBc9Pht9pflM5USr6i1xZQjG1Gme_bp' },
   { key: 'modals_deduction', en: 'Modals of Deduction', ar: 'أفعال الاستنتاج', dur: '3:24', id: '1L99I5jWajToWtmssJXwpz0rQonReytfS' },
   { key: 'question_tags', en: 'Question Tags', ar: 'السؤال المذيل', dur: '2:39', id: '1Ser1gJL2yEW0bazh47cn_W72165dc9OU' },
   { key: 'used_to', en: 'used to', ar: 'التعبير عن عادة في الماضي', dur: '1:53', id: '1dJdBMN9IrIhI2nr0XE4xYA9wn7hlf1O3' },
@@ -1836,6 +1860,61 @@ async function handleAccessSubmit(e) {
   } finally {
     btn.disabled = false;
     if (span) span.textContent = oldLabel || 'Continue';
+  }
+}
+
+/* ---------------- teacher preview (no code, no writes) ---------------- */
+let PREVIEW_MODE = false;
+const GATE_IDS = ['access-form', 'login-mode-row', 'signin-role-tabs', 'signin-intro', 'signin-help-row', 'signin-preview-row'];
+
+function openPreviewStep() {
+  GATE_IDS.forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+  const p = document.getElementById('panel-preview');
+  if (p) p.classList.remove('hidden');
+  const err = document.getElementById('preview-error');
+  if (err) err.classList.add('hidden');
+  const inp = document.getElementById('preview-pass-input');
+  if (inp) { inp.value = ''; setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80); }
+}
+
+function closePreviewStep() {
+  const p = document.getElementById('panel-preview');
+  if (p) p.classList.add('hidden');
+  GATE_IDS.forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
+  const inp = document.getElementById('preview-pass-input');
+  if (inp) inp.value = '';
+}
+
+async function submitPreviewPass() {
+  const inp = document.getElementById('preview-pass-input');
+  const btn = document.getElementById('preview-btn');
+  const errEl = document.getElementById('preview-error');
+  const pass = (inp && inp.value ? inp.value : '').trim();
+  errEl.classList.add('hidden');
+  if (!pass) { errEl.textContent = 'اكتب كود المعلم.'; errEl.classList.remove('hidden'); if (inp) inp.focus(); return; }
+  btn.disabled = true;
+  const oldLabel = btn.textContent;
+  btn.textContent = '...';
+  try {
+    const data = await callApi({ action: 'preview', key: pass }, 15000);
+    if (data && data.ok) {
+      PREVIEW_MODE = true;
+      activeToken = '';
+      activeCode = '';
+      closePreviewStep();
+      unlockApp('معاينة', '');
+      const strip = document.getElementById('feedback-strip');
+      if (strip) strip.classList.add('hidden');
+    } else {
+      errEl.textContent = 'كود المعلم غير صحيح.';
+      errEl.classList.remove('hidden');
+    }
+  } catch (e) {
+    errEl.textContent = 'تعذر الاتصال. جرّب تاني.';
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldLabel || 'افتح المعاينة';
   }
 }
 
