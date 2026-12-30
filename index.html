@@ -1711,10 +1711,12 @@ const HEARTBEAT_MS = 180000;     // 3 minutes, as the dashboard expects
 const PING_DEBOUNCE_MS = 45000;
 
 function sessionParams(action) {
+  /* No `sid` here: Apps Script's /exec treats a `sid` parameter as its own and
+     answers with an HTML page instead of the JSON, so every ping, open and
+     close carrying it failed. `token` is the session id the server reads. */
   return {
     action: action,
     token: activeToken,
-    sid: activeToken,
     code: activeCode,
     device: getOrCreateDeviceId()
   };
