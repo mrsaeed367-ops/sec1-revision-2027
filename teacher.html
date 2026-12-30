@@ -206,15 +206,15 @@
   </header>
 
   <main class="container">
-    <div id="view-switch" style="position:sticky;top:0;z-index:40;display:flex;gap:8px;padding:8px 0 10px;background:linear-gradient(#F1F5F9 70%,rgba(241,245,249,0));margin-bottom:4px;">
+    <div id="view-switch" style="position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 10px;background:linear-gradient(#F1F5F9 70%,rgba(241,245,249,0));margin-bottom:4px;">
       <button type="button" id="view-codes-btn" onclick="setTeacherView('codes')"
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">الأكواد</button>
+      <button type="button" id="view-classes-btn" onclick="setTeacherView('classes')"
+        style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">الفصول</button>
       <button type="button" id="view-questions-btn" onclick="setTeacherView('questions')"
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">الأسئلة</button>
       <button type="button" id="view-feedback-btn" onclick="setTeacherView('feedback')"
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">التقييمات</button>
-      <button type="button" id="view-classes-btn" onclick="setTeacherView('classes')"
-        style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">الفصول</button>
       <button type="button" id="view-asks-btn" onclick="setTeacherView('asks')"
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">أسئلة الطلبة</button>
     </div>
