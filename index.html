@@ -280,6 +280,14 @@ tailwind.config = {
         </div>
         <button onclick="openAskModal()" class="shrink-0 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">اسأل</button>
       </div>
+      <div id="ov-class-card" class="hidden rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-sm font-bold text-slate-900">فصلي</div>
+          <span id="ov-class-name" class="text-[11px] font-semibold px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600"></span>
+        </div>
+        <div id="ov-att" class="ar text-[11px] text-slate-600"></div>
+        <div id="ov-grades" class="space-y-1"></div>
+      </div>
       <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
         <p class="ar text-[11px] text-slate-600 leading-relaxed">التقدّم بيتحسب من الأسئلة اللي حلتها وبيتحفظ على جهازك.</p>
       </div>
@@ -1643,7 +1651,7 @@ function unlockApp(label, studentName) {
     badge.classList.remove('hidden');
   }
   startProgressTracking(activeToken);
-  try { renderOverview(); updateProgressUI(); switchTab(state.tab || 'overview'); } catch (e) {}
+  try { renderOverview(); updateProgressUI(); switchTab(state.tab || 'overview'); loadMyClass(); } catch (e) {}
   requestAnimationFrame(updateTabScrollHint);
   loadServerQuestions();
 }
@@ -2579,6 +2587,42 @@ async function submitAsk() {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = oldLabel || 'ابعت السؤال'; }
   }
+}
+
+
+/* ---------------- my class, attendance and grades ---------------- */
+async function loadMyClass() {
+  if (!activeCode || !activeToken) return;
+  try {
+    const data = await callApi({ action: 'my_class', code: activeCode, token: activeToken }, 20000);
+    if (!data || !data.ok) return;
+    const card = document.getElementById('ov-class-card');
+    if (!card) return;
+    if (!data.classes || !data.classes.length) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    const nameEl = document.getElementById('ov-class-name');
+    if (nameEl) nameEl.textContent = data.className || '';
+    const c = data.attendanceCounts || { present: 0, absent: 0, late: 0, excused: 0 };
+    const recorded = (c.present || 0) + (c.absent || 0) + (c.late || 0) + (c.excused || 0);
+    const pct = recorded ? Math.round((((c.present || 0) + (c.late || 0)) / recorded) * 100) : 0;
+    const att = document.getElementById('ov-att');
+    if (att) {
+      att.innerHTML = recorded
+        ? ('الحضور: <b>' + pct + '%</b> من ' + arabicDigits(recorded) + ' يوم مسجّل · حاضر ' + arabicDigits(c.present || 0) + ' · متأخر ' + arabicDigits(c.late || 0) + ' · غايب ' + arabicDigits(c.absent || 0))
+        : 'لسه مفيش حضور متسجل.';
+    }
+    const g = document.getElementById('ov-grades');
+    if (g) {
+      const list = data.grades || [];
+      g.innerHTML = list.length
+        ? ('<div class="text-[11px] font-semibold text-slate-700 pt-1">درجاتي</div>' + list.slice(0, 8).map(function (it) {
+            return '<div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 border-t border-slate-100 pt-1">' +
+              '<span class="ar">' + escapeHtml(it.name) + '</span>' +
+              '<span class="font-semibold text-slate-900">' + arabicDigits(it.score) + ' / ' + arabicDigits(it.max) + '</span></div>';
+          }).join(''))
+        : '';
+    }
+  } catch (e) {}
 }
 
 initAccessGate();
