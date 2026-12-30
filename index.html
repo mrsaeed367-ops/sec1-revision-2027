@@ -1699,6 +1699,7 @@ let activeCode = '';
 let activeAuthCode = '';
 let heartbeatTimer = null;
 let lastPingAt = 0;
+let pendingMins = 0;   // minutes the server has not confirmed yet
 
 function getScoreSummary() {
   const s = document.getElementById('global-score');
@@ -1723,18 +1724,24 @@ function sendProgressPing() {
   if (!activeToken) return;
   const now = Date.now();
   if (now - lastPingAt < PING_DEBOUNCE_MS) return;
-  const mins = Math.min(5, Math.max(1, Math.round((now - lastPingAt) / 60000)));
-  lastPingAt = now;
+  /* The clock only moves forward when the server confirms the write. A failed
+     request (Apps Script's redirect occasionally fails at the browser) keeps
+     its minutes in pendingMins and they go out with the next ping. */
+  const mins = Math.min(30, Math.max(1, Math.round((now - lastPingAt) / 60000) + pendingMins));
   const p = sessionParams('ping');
   p.mins = mins;
   p.score = getScoreSummary();
   p.section = state.tab;
   try {
     fetch(apiUrl(p), { method: 'GET', redirect: 'follow', keepalive: true })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.signedOut) forceSignOut(d.message); })
-      .catch(function () {});
-  } catch (e) {}
+      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function (d) {
+        lastPingAt = now;
+        pendingMins = 0;
+        if (d && d.signedOut) forceSignOut(d.message);
+      })
+      .catch(function () { pendingMins = mins; });
+  } catch (e) { pendingMins = mins; }
 }
 
 function sendSessionOpen() {
@@ -1751,8 +1758,9 @@ function sendSessionOpen() {
 function sendSessionClose(reason) {
   if (!activeToken) return;
   const now = Date.now();
-  const mins = Math.max(0, Math.min(10, Math.round((now - lastPingAt) / 60000)));
+  const mins = Math.max(0, Math.min(30, Math.round((now - lastPingAt) / 60000) + pendingMins));
   lastPingAt = now;
+  pendingMins = 0;
   const p = sessionParams('close');
   p.reason = reason || 'tab_closed';
   p.mins = mins;
