@@ -353,11 +353,35 @@ function parseScoreVal(scoreStr) {
   return { correct: parseInt(m[1], 10), answered: parseInt(m[2], 10) };
 }
 
+const MONTH_NUM = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06",
+                    Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
+
+// Any date-ish value the sheet hands back -> "MM-dd HH:mm", the same short shape
+// the rest of the table uses. Plain text (a score like "3/5", a section name) passes through.
+function fmtDate(value) {
+  if (value === null || value === undefined) return "";
+  const str = String(value).trim();
+  if (!str) return "";
+  let m = str.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (m) return `${m[2]}-${m[3]} ${m[4]}:${m[5]}`;
+  // JS Date.toString(): "Mon Mar 02 2026 00:00:00 GMT+0200 (Eastern European Standard Time)"
+  m = str.match(/^[A-Z][a-z]{2} ([A-Z][a-z]{2}) (\d{1,2}) (\d{4})(?:[ T](\d{2}):(\d{2}))?/);
+  if (m && MONTH_NUM[m[1]]) {
+    return `${MONTH_NUM[m[1]]}-${m[2].padStart(2, "0")} ${m[4] || "00"}:${m[5] || "00"}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      const p = n => String(n).padStart(2, "0");
+      return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+  }
+  return str;
+}
+
 function shortTime(str) {
   if (!str) return "—";
-  // "yyyy-MM-dd HH:mm:ss" -> "MM-dd HH:mm"
-  const m = str.match(/^\d{4}-(\d{2}-\d{2})\s+(\d{2}:\d{2})/);
-  return m ? `${m[1]} ${m[2]}` : str;
+  return fmtDate(str);
 }
 
 async function fetchAdminData(passcode) {
@@ -477,7 +501,7 @@ function renderTable() {
       sessCell = `<span class="muted">${s.visits} visit${s.visits > 1 ? "s" : ""} (pre-log)</span>`;
     }
 
-    const secLabel = s.section ? (SECTION_LABELS[s.section] || s.section) : "";
+    const secLabel = s.section ? (SECTION_LABELS[s.section] || fmtDate(s.section)) : "";
     const secHtml = secLabel ? `<span class="badge badge-sec">${esc(secLabel)}</span>` : `<span class="muted">—</span>`;
 
     html += `
@@ -490,7 +514,7 @@ function renderTable() {
         </td>
         <td>${sessCell}</td>
         <td><strong>${s.minutes || 0}</strong> <span class="muted">min</span></td>
-        <td>${s.score ? `<strong>${esc(s.score)}</strong>` : `<span class="muted">—</span>`}</td>
+        <td>${s.score ? `<strong>${esc(fmtDate(s.score))}</strong>` : `<span class="muted">—</span>`}</td>
         <td>${secHtml}</td>
         <td>${s.rebinds ? `<strong>${s.rebinds}</strong>` : `<span class="muted">0</span>`}</td>
         <td>${s.flagged ? `<span class="badge badge-blocked">${esc(s.flagged)}</span>` : `<span class="muted">—</span>`}</td>
