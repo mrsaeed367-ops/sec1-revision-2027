@@ -257,6 +257,35 @@ tailwind.config = {
         <div id="video-library" class="border-t border-slate-200 p-4 grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50/50"></div>
       </div>
 
+      <!-- Mr Ahmed's own video explanations -->
+      <div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <button type="button" onclick="toggleAhmedVideos()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 12 10.5 15V9l5.25 3Z"/></svg>
+            <span class="ar text-sm font-semibold text-slate-900">شرح مستر أحمد بالفيديو — ٤ وحدة</span>
+          </div>
+          <span id="avideos-chevron" class="text-xs font-medium text-slate-500">إظهار</span>
+        </button>
+        <div id="ahmed-videos-body" class="hidden border-t border-slate-200 p-4 space-y-3 bg-slate-50/50">
+          <p class="ar text-xs text-slate-600 leading-relaxed">كل فيديو بيشرح القاعدة، والأخطاء الشائعة اللي بتقع فيها، وأسئلة من نفس البنك ده مع وقفة قبل كل إجابة.</p>
+
+          <div id="ahmed-video-player" class="hidden rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div id="avp-title" class="text-sm font-semibold text-slate-900"></div>
+              <div class="flex items-center gap-2">
+                <a id="avp-open" href="#" target="_blank" rel="noopener" class="text-xs font-semibold text-brand-600 hover:underline">فتح في Drive</a>
+                <button type="button" onclick="closeAhmedVideo()" class="text-xs px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-700 font-semibold">إغلاق</button>
+              </div>
+            </div>
+            <div class="relative w-full rounded-lg overflow-hidden bg-black" style="aspect-ratio:16/9;">
+              <iframe id="avp-frame" class="absolute inset-0 w-full h-full" src="" title="شرح مستر أحمد" allow="autoplay; fullscreen" allowfullscreen frameborder="0"></iframe>
+            </div>
+          </div>
+
+          <div id="ahmed-video-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
       <div id="grammar-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
@@ -559,6 +588,61 @@ function initGrammarFilters() {
         <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="text-brand-600 hover:underline font-semibold">Watch (${escapeHtml(v.video_duration)}) &rarr;</a>
       </div>
     </div>`).join('');
+}
+
+const AHMED_VIDEOS = [
+  { key: 'present_perfect', en: 'Present Perfect & Present Perfect Continuous', ar: 'المضارع التام والمضارع التام المستمر', dur: '4:24', id: '1Yde_IIyfT5ifTixBHNIVqQ49FKtQ2S1X' },
+  { key: 'future_forms', en: 'Future Forms', ar: 'أشكال المستقبل', dur: '4:15', id: '1JucjBnl1ZvEaGypWj97TOceA1iSLnp9o' },
+  { key: 'quantifiers', en: 'Quantifiers', ar: 'محددات الكمية', dur: '3:45', id: '1GJS21_3XgvRzwoQqYIVBdTTrQJOm6nGR' },
+  { key: 'general_patterns', en: 'General Patterns', ar: 'أنماط متكررة', dur: '4:08', id: '1Q3vcdsSj8VQUvq06O67K37d_yxqpCU6y' }
+];
+
+function renderAhmedVideos() {
+  const grid = document.getElementById('ahmed-video-grid');
+  if (!grid) return;
+  grid.innerHTML = AHMED_VIDEOS.map((v, i) => `
+    <button type="button" onclick="openAhmedVideo(${i})"
+      class="text-left bg-white border border-slate-200 rounded-md p-3.5 flex flex-col gap-1.5 hover:border-brand-600 hover:shadow-sm transition">
+      <div class="flex items-start justify-between gap-2">
+        <span class="text-xs font-bold text-slate-900 leading-snug">${escapeHtml(v.en)}</span>
+        <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(v.dur)}</span>
+      </div>
+      <span class="ar text-xs text-slate-600">${escapeHtml(v.ar)}</span>
+      <span class="text-[11px] font-semibold text-brand-600 mt-0.5">شاهد الشرح &rarr;</span>
+    </button>`).join('');
+}
+
+function toggleAhmedVideos() {
+  const body = document.getElementById('ahmed-videos-body');
+  const ch = document.getElementById('avideos-chevron');
+  if (!body) return;
+  const hidden = body.classList.toggle('hidden');
+  if (ch) ch.textContent = hidden ? 'إظهار' : 'إخفاء';
+}
+
+function openAhmedVideo(i) {
+  const v = AHMED_VIDEOS[i];
+  if (!v) return;
+  const player = document.getElementById('ahmed-video-player');
+  const frame = document.getElementById('avp-frame');
+  const title = document.getElementById('avp-title');
+  const open = document.getElementById('avp-open');
+  const body = document.getElementById('ahmed-videos-body');
+  if (body && body.classList.contains('hidden')) toggleAhmedVideos();
+  if (title) title.textContent = v.en + ' — ' + v.ar;
+  if (open) open.href = 'https://drive.google.com/file/d/' + v.id + '/view';
+  if (frame) frame.src = 'https://drive.google.com/file/d/' + v.id + '/preview';
+  if (player) {
+    player.classList.remove('hidden');
+    try { player.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
+}
+
+function closeAhmedVideo() {
+  const frame = document.getElementById('avp-frame');
+  const player = document.getElementById('ahmed-video-player');
+  if (frame) frame.src = '';
+  if (player) player.classList.add('hidden');
 }
 
 function toggleVideoLibrary() {
@@ -1530,6 +1614,7 @@ function updateTabScrollHint() {
 
 initAccessGate();
 initGrammarFilters();
+renderAhmedVideos();
 renderVocab();
 renderGrammar();
 renderRewrite();
