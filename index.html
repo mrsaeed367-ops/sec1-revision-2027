@@ -418,6 +418,36 @@ tailwind.config = {
 
     <!-- POETRY -->
     <section id="sec-poetry" class="hidden space-y-5">
+      <!-- POEM VIDEO -->
+      <div class="bg-white rounded-lg border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Poem Video — On His Blindness</h2>
+            <p class="ar text-xs text-slate-500">شرح القصيدة بالفيديو — ٣:٣٨</p>
+          </div>
+          <button onclick="closePoemVideo()" id="poem-close-player" class="hidden text-xs px-2.5 py-1 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium">إغلاق</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="openPoemVideo()" class="text-left bg-white border border-slate-200 rounded-md p-3.5 flex flex-col gap-1.5 hover:border-brand-600 hover:shadow-sm transition">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900 leading-snug">On His Blindness — Poem Walkthrough</span>
+              <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">3:38</span>
+            </div>
+            <span class="ar text-xs text-slate-600">قصيدة أون هيز بلايندنس — شرح القصيدة كاملة</span>
+            <span class="text-[11px] font-semibold text-brand-600 mt-0.5">شاهد الشرح &rarr;</span>
+          </button>
+        </div>
+        <div id="poem-player-wrap" class="hidden rounded-lg overflow-hidden border border-slate-300 bg-slate-950">
+          <div class="px-3 py-2 flex items-center justify-between text-xs text-slate-200 bg-slate-900">
+            <span id="poem-player-title" class="font-medium"></span>
+            <a id="poem-player-ext" href="#" target="_blank" rel="noopener" class="text-blue-300 hover:underline font-medium">فتح في Drive</a>
+          </div>
+          <div class="relative w-full" style="padding-top:56.25%;">
+            <iframe id="poem-player-frame" src="" class="absolute inset-0 w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+          </div>
+        </div>
+      </div>
+
       <div id="poetry-container" class="space-y-5"></div>
     </section>
 
@@ -793,7 +823,9 @@ const AHMED_VIDEOS = [
   { key: 'modals_deduction', en: 'Modals of Deduction', ar: 'أفعال الاستنتاج', dur: '3:24', id: '1L99I5jWajToWtmssJXwpz0rQonReytfS' },
   { key: 'question_tags', en: 'Question Tags', ar: 'السؤال المذيل', dur: '2:39', id: '1Ser1gJL2yEW0bazh47cn_W72165dc9OU' },
   { key: 'used_to', en: 'used to', ar: 'التعبير عن عادة في الماضي', dur: '1:53', id: '1dJdBMN9IrIhI2nr0XE4xYA9wn7hlf1O3' },
-  { key: 'passive', en: 'The Passive Voice', ar: 'المبني للمجهول', dur: '1:42', id: '1jrdSXQojnm5ewnr9VV4QIegVSlH7q3--' }
+  { key: 'passive', en: 'The Passive Voice', ar: 'المبني للمجهول', dur: '1:42', id: '1jrdSXQojnm5ewnr9VV4QIegVSlH7q3--' },
+  { key: 'reported_q', en: 'Reported Questions', ar: 'الأسئلة المنقولة', dur: '1:38', id: '1fEtc1DfxQuZCqgmU4DxIOa50NXSfs1yX' },
+  { key: 'wish', en: 'I wish', ar: 'التمني', dur: '1:12', id: '1hEaldRNeAUKyRuxUlcT3JvIxNqUPgmf3' }
 ];
 
 function arabicDigits(n) {
@@ -842,6 +874,30 @@ function openAhmedVideo(i) {
     player.classList.remove('hidden');
     try { player.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   }
+}
+
+const POEM_VIDEO = { en: 'On His Blindness — Poem Walkthrough', ar: 'قصيدة أون هيز بلايندنس', dur: '3:38', id: '1PbSl-YDQ4cXsGbkCmXi3qJghlXkx9U89' };
+
+function openPoemVideo() {
+  const t = document.getElementById('poem-player-title');
+  const ext = document.getElementById('poem-player-ext');
+  const frame = document.getElementById('poem-player-frame');
+  const wrap = document.getElementById('poem-player-wrap');
+  const close = document.getElementById('poem-close-player');
+  if (t) t.textContent = POEM_VIDEO.en + ' — ' + POEM_VIDEO.ar + ' (' + POEM_VIDEO.dur + ')';
+  if (ext) ext.href = 'https://drive.google.com/file/d/' + POEM_VIDEO.id + '/view';
+  if (frame) frame.src = 'https://drive.google.com/file/d/' + POEM_VIDEO.id + '/preview';
+  if (wrap) { wrap.classList.remove('hidden'); try { wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+  if (close) close.classList.remove('hidden');
+}
+
+function closePoemVideo() {
+  const frame = document.getElementById('poem-player-frame');
+  const wrap = document.getElementById('poem-player-wrap');
+  const close = document.getElementById('poem-close-player');
+  if (frame) frame.src = '';
+  if (wrap) wrap.classList.add('hidden');
+  if (close) close.classList.add('hidden');
 }
 
 function closeAhmedVideo() {
