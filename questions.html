@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Question Bank — Mr. Ahmed Emam</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --brand: #2563eb;
+      --brand-hover: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --green-text: #065f46;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+
+    /* Passcode Gate */
+    .gate-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 24px;
+    }
+    .gate-card h1 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .gate-card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-danger {
+      color: var(--red);
+      border-color: var(--red-border);
+      background: var(--surface);
+    }
+    .btn-danger:hover { background: var(--red-bg); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid #bfdbfe;
+      border-color: var(--brand);
+    }
+    textarea { resize: vertical; min-height: 70px; }
+
+    /* Main Container */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    /* Filter Bar */
+    .filters {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 160px 150px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 700px) {
+      .filters { grid-template-columns: 1fr; }
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    /* Question Cards */
+    .q-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid var(--border);
+    }
+    .badge-sec {
+      background: var(--brand-soft);
+      color: #1e40af;
+      border-color: #dbeafe;
+    }
+    .qid {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .q-text {
+      margin: 0 0 10px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+    .opts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 600px) {
+      .opts-grid { grid-template-columns: 1fr; }
+    }
+    .opt-pill {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .opt-pill.correct {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+      font-weight: 600;
+    }
+    .short-ans {
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green-text);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .expl {
+      font-size: 12px;
+      color: #475569;
+      background: #f8fafc;
+      border-left: 2px solid var(--brand);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      white-space: pre-wrap;
+    }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Status / Empty / Error */
+    .alert {
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .alert-err {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: var(--red);
+    }
+    .alert-ok {
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green-text);
+    }
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 14px;
+      overflow-y: auto;
+      z-index: 50;
+    }
+    .modal {
+      width: 100%;
+      max-width: 600px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 16px; }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 540px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PASSCODE GATE -->
+  <div id="gate-view" class="gate-wrap">
+    <form id="gate-form" class="gate-card" novalidate>
+      <h1>Question Bank</h1>
+      <p>Mr. Ahmed Emam — Secondary 1 Revision. Enter your teacher passcode.</p>
+      <div id="gate-err" class="alert alert-err hidden"></div>
+      <div class="field">
+        <label for="pass-input">Teacher Passcode</label>
+        <input id="pass-input" type="password" autocomplete="current-password" placeholder="Enter passcode" />
+      </div>
+      <button id="gate-btn" type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Open Question Bank</button>
+    </form>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <h1 class="brand-title">Question Bank</h1>
+          <div class="brand-sub">Secondary 1 Revision — Mr. Ahmed Emam</div>
+        </div>
+        <div class="top-actions">
+          <a href="./teacher.html" class="btn btn-sm">Dashboard</a>
+          <button id="btn-refresh" type="button" class="btn btn-sm">Refresh</button>
+          <button id="btn-add" type="button" class="btn btn-primary btn-sm">+ Add Question</button>
+          <button id="btn-lock" type="button" class="btn btn-sm">Lock</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="toast" class="alert hidden"></div>
+
+      <div class="filters">
+        <input id="f-search" type="text" placeholder="Search question, option, answer, or explanation..." />
+        <select id="f-section">
+          <option value="all">All Sections</option>
+          <option value="vocab">Vocabulary</option>
+          <option value="grammar">Grammar</option>
+          <option value="rewrite">Rewrite</option>
+          <option value="hamlet">Hamlet</option>
+          <option value="poetry">Poetry</option>
+          <option value="exam">Model Exam</option>
+        </select>
+        <select id="f-type">
+          <option value="all">All Types</option>
+          <option value="mcq">Multiple Choice</option>
+          <option value="short">Short Answer</option>
+        </select>
+      </div>
+
+      <div class="summary-row">
+        <span id="count-label">0 questions</span>
+        <span id="sync-label"></span>
+      </div>
+
+      <div id="q-list" class="q-list"></div>
+    </main>
+  </div>
+
+  <!-- ADD / EDIT MODAL -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title">Add Question</h2>
+        <button id="modal-close" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <div id="form-err" class="alert alert-err hidden"></div>
+      <form id="q-form" novalidate>
+        <input id="q-id" type="hidden" value="" />
+
+        <div class="row-2">
+          <div class="field">
+            <label for="q-section">Section</label>
+            <select id="q-section">
+              <option value="vocab">Vocabulary</option>
+              <option value="grammar">Grammar</option>
+              <option value="rewrite">Rewrite</option>
+              <option value="hamlet">Hamlet</option>
+              <option value="poetry">Poetry</option>
+              <option value="exam">Model Exam</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="q-type">Type</label>
+            <select id="q-type">
+              <option value="mcq">Multiple Choice</option>
+              <option value="short">Short Answer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="q-text">Question</label>
+          <textarea id="q-text" placeholder="Type the question text (or sentence + cue for Rewrite)..."></textarea>
+        </div>
+
+        <!-- MCQ FIELDS -->
+        <div id="mcq-fields">
+          <div class="row-2">
+            <div class="field">
+              <label for="q-opt1">Option A (1)</label>
+              <input id="q-opt1" type="text" />
+            </div>
+            <div class="field">
+              <label for="q-opt2">Option B (2)</label>
+              <input id="q-opt2" type="text" />
+            </div>
+            <div class="field">
+              <label for="q-opt3">Option C (3)</label>
+              <input id="q-opt3" type="text" />
+            </div>
+            <div class="field">
+              <label for="q-opt4">Option D (4)</label>
+              <input id="q-opt4" type="text" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="q-mcq-ans">Correct Option</label>
+            <select id="q-mcq-ans">
+              <option value="1">1 — Option A</option>
+              <option value="2">2 — Option B</option>
+              <option value="3">3 — Option C</option>
+              <option value="4">4 — Option D</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- SHORT ANSWER FIELD -->
+        <div id="short-fields" class="hidden">
+          <div class="field">
+            <label for="q-short-ans">Correct Answer</label>
+            <textarea id="q-short-ans" placeholder="Type the model answer..."></textarea>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="q-expl">Short Explanation (English or Arabic)</label>
+          <textarea id="q-expl" placeholder="Optional short explanation shown after answering..."></textarea>
+        </div>
+
+        <div class="modal-foot">
+          <button id="modal-cancel" type="button" class="btn">Cancel</button>
+          <button id="modal-save" type="submit" class="btn btn-primary">Save Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const API_URL = "https://script.google.com/macros/s/AKfycbwsX_c8v9avn_6WhrMnjVULjmh1jKu4l07TqieIubZ5iDYDt2QeUjJ68dmVDQtXdvsVdA/exec";
+  const PASS_STORAGE_KEY = "ae_teacher_pass_session";
+  const SECTION_LABELS = {
+    vocab: "Vocabulary",
+    grammar: "Grammar",
+    rewrite: "Rewrite",
+    hamlet: "Hamlet",
+    poetry: "Poetry",
+    exam: "Model Exam"
+  };
+
+  let teacherPass = "";
+  let questions = [];
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showToast(msg, isErr) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "alert " + (isErr ? "alert-err" : "alert-ok");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 3500);
+  }
+
+  async function apiPost(payload) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        redirect: "follow",
+        signal: ctrl.signal
+      });
+      if (!res.ok) throw new Error("Server returned " + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function loadQuestions(silent) {
+    $("btn-refresh").disabled = true;
+    $("sync-label").textContent = "Loading...";
+    try {
+      const data = await apiPost({ action: "list_questions", pass: teacherPass });
+      if (!data || !data.ok) {
+        if (data && /passcode/i.test(data.message || "")) {
+          lockPage(data.message);
+          return false;
+        }
+        throw new Error((data && data.message) || "Failed to load questions.");
+      }
+      questions = Array.isArray(data.items) ? data.items : [];
+      $("sync-label").textContent = "Synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      renderList();
+      if (!silent) showToast("Question bank refreshed.", false);
+      return true;
+    } catch (err) {
+      const msg = err.name === "AbortError" ? "Request timed out. Try again." : (err.message || "Network error.");
+      $("sync-label").textContent = "Sync failed";
+      if (!silent) showToast(msg, true);
+      return false;
+    } finally {
+      $("btn-refresh").disabled = false;
+    }
+  }
+
+  function renderList() {
+    const q = ($("f-search").value || "").trim().toLowerCase();
+    const sec = $("f-section").value;
+    const type = $("f-type").value;
+
+    const filtered = questions.filter((item) => {
+      if (sec !== "all" && item.section !== sec) return false;
+      if (type !== "all" && item.type !== type) return false;
+      if (!q) return true;
+      return [item.id, item.question, item.opt1, item.opt2, item.opt3, item.opt4, item.answer, item.explanation]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+
+    $("count-label").textContent = filtered.length === questions.length
+      ? `${questions.length} question${questions.length === 1 ? "" : "s"}`
+      : `Showing ${filtered.length} of ${questions.length} questions`;
+
+    const listEl = $("q-list");
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="empty-state">${
+        questions.length
+          ? "No questions match the current filters."
+          : "No questions in the sheet yet. Click <strong>+ Add Question</strong> to add your first one."
+      }</div>`;
+      return;
+    }
+
+    const letters = ["A", "B", "C", "D"];
+    listEl.innerHTML = filtered.map((item) => {
+      const secLabel = SECTION_LABELS[item.section] || item.section;
+      const typeLabel = item.type === "short" ? "Short Answer" : "Multiple Choice";
+      let bodyHtml = "";
+
+      if (item.type === "mcq") {
+        const opts = [item.opt1, item.opt2, item.opt3, item.opt4];
+        const correctIdx = parseInt(item.answer, 10);
+        bodyHtml = `<div class="opts-grid">${opts.map((o, i) => `
+          <div class="opt-pill ${i + 1 === correctIdx ? "correct" : ""}">
+            <strong>${letters[i]}.</strong> ${esc(o)}
+          </div>`).join("")}</div>`;
+      } else {
+        bodyHtml = `<div class="short-ans">Answer: ${esc(item.answer)}</div>`;
+      }
+
+      const explHtml = item.explanation
+        ? `<div class="expl">${esc(item.explanation)}</div>`
+        : "";
+
+      return `<article class="q-card" data-id="${esc(item.id)}">
+        <div class="q-head">
+          <div class="badges">
+            <span class="badge badge-sec">${esc(secLabel)}</span>
+            <span class="badge">${esc(typeLabel)}</span>
+            <span class="qid">${esc(item.id)}</span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn btn-sm" data-act="edit" data-id="${esc(item.id)}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger" data-act="delete" data-id="${esc(item.id)}">Delete</button>
+          </div>
+        </div>
+        <p class="q-text">${esc(item.question)}</p>
+        ${bodyHtml}
+        ${explHtml}
+      </article>`;
+    }).join("");
+  }
+
+  function syncTypeFields() {
+    const isShort = $("q-type").value === "short";
+    $("mcq-fields").classList.toggle("hidden", isShort);
+    $("short-fields").classList.toggle("hidden", !isShort);
+  }
+
+  function openModal(item) {
+    $("form-err").classList.add("hidden");
+    if (item) {
+      $("modal-title").textContent = "Edit Question (" + item.id + ")";
+      $("q-id").value = item.id;
+      $("q-section").value = item.section || "vocab";
+      $("q-type").value = item.type === "short" ? "short" : "mcq";
+      $("q-text").value = item.question || "";
+      $("q-opt1").value = item.opt1 || "";
+      $("q-opt2").value = item.opt2 || "";
+      $("q-opt3").value = item.opt3 || "";
+      $("q-opt4").value = item.opt4 || "";
+      $("q-mcq-ans").value = ["1","2","3","4"].includes(String(item.answer)) ? String(item.answer) : "1";
+      $("q-short-ans").value = item.type === "short" ? (item.answer || "") : "";
+      $("q-expl").value = item.explanation || "";
+      $("modal-save").textContent = "Update Question";
+    } else {
+      $("modal-title").textContent = "Add Question";
+      $("q-id").value = "";
+      $("q-section").value = $("f-section").value !== "all" ? $("f-section").value : "vocab";
+      $("q-type").value = "mcq";
+      $("q-text").value = "";
+      $("q-opt1").value = "";
+      $("q-opt2").value = "";
+      $("q-opt3").value = "";
+      $("q-opt4").value = "";
+      $("q-mcq-ans").value = "1";
+      $("q-short-ans").value = "";
+      $("q-expl").value = "";
+      $("modal-save").textContent = "Save Question";
+    }
+    syncTypeFields();
+    $("modal-backdrop").classList.remove("hidden");
+    $("q-text").focus();
+  }
+
+  function closeModal() {
+    $("modal-backdrop").classList.add("hidden");
+  }
+
+  async function handleFormSubmit(e) {
+    e.preventDefault();
+    const errEl = $("form-err");
+    errEl.classList.add("hidden");
+
+    const id = $("q-id").value.trim();
+    const section = $("q-section").value;
+    const type = $("q-type").value;
+    const question = $("q-text").value.trim();
+    const explanation = $("q-expl").value.trim();
+
+    if (!question) {
+      errEl.textContent = "Please enter the question text.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    const payload = {
+      action: id ? "update_question" : "add_question",
+      pass: teacherPass,
+      id: id || undefined,
+      section,
+      type,
+      question,
+      explanation
+    };
+
+    if (type === "mcq") {
+      payload.opt1 = $("q-opt1").value.trim();
+      payload.opt2 = $("q-opt2").value.trim();
+      payload.opt3 = $("q-opt3").value.trim();
+      payload.opt4 = $("q-opt4").value.trim();
+      payload.answer = $("q-mcq-ans").value;
+      if (!payload.opt1 || !payload.opt2 || !payload.opt3 || !payload.opt4) {
+        errEl.textContent = "Please fill in all four options (A–D).";
+        errEl.classList.remove("hidden");
+        return;
+      }
+    } else {
+      payload.answer = $("q-short-ans").value.trim();
+      if (!payload.answer) {
+        errEl.textContent = "Please enter the correct answer.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+    }
+
+    const btn = $("modal-save");
+    btn.disabled = true;
+    btn.textContent = id ? "Updating..." : "Saving...";
+
+    try {
+      const data = await apiPost(payload);
+      if (!data || !data.ok) {
+        throw new Error((data && data.message) || "Save failed.");
+      }
+      if (id) {
+        const idx = questions.findIndex((x) => x.id === id);
+        if (idx !== -1) questions[idx] = data.item;
+        else questions.push(data.item);
+        showToast("Question updated in place.", false);
+      } else {
+        questions.push(data.item);
+        showToast("Question added to sheet.", false);
+      }
+      renderList();
+      closeModal();
+    } catch (err) {
+      errEl.textContent = err.name === "AbortError" ? "Request timed out. Try again." : (err.message || "Save failed.");
+      errEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = id ? "Update Question" : "Save Question";
+    }
+  }
+
+  async function handleDelete(id, btnEl) {
+    const item = questions.find((x) => x.id === id);
+    if (!item) return;
+    const preview = item.question.length > 80 ? item.question.slice(0, 80) + "..." : item.question;
+    if (!window.confirm(`Delete this question?\n\n"${preview}"\n\nStudent scores already recorded will not be affected.`)) {
+      return;
+    }
+    btnEl.disabled = true;
+    btnEl.textContent = "Deleting...";
+    try {
+      const data = await apiPost({ action: "delete_question", pass: teacherPass, id });
+      if (!data || !data.ok) throw new Error((data && data.message) || "Delete failed.");
+      questions = questions.filter((x) => x.id !== id);
+      renderList();
+      showToast("Question deleted.", false);
+    } catch (err) {
+      showToast(err.name === "AbortError" ? "Request timed out." : (err.message || "Delete failed."), true);
+      btnEl.disabled = false;
+      btnEl.textContent = "Delete";
+    }
+  }
+
+  function lockPage(errMsg) {
+    teacherPass = "";
+    questions = [];
+    try { sessionStorage.removeItem(PASS_STORAGE_KEY); } catch (e) {}
+    $("app-view").classList.add("hidden");
+    $("gate-view").classList.remove("hidden");
+    $("pass-input").value = "";
+    if (errMsg) {
+      $("gate-err").textContent = errMsg;
+      $("gate-err").classList.remove("hidden");
+    } else {
+      $("gate-err").classList.add("hidden");
+    }
+  }
+
+  async function unlockWithPass(pass) {
+    const errEl = $("gate-err");
+    const btn = $("gate-btn");
+    errEl.classList.add("hidden");
+    btn.disabled = true;
+    btn.textContent = "Checking...";
+    teacherPass = pass;
+    try {
+      const data = await apiPost({ action: "list_questions", pass: teacherPass });
+      if (!data || !data.ok) {
+        teacherPass = "";
+        errEl.textContent = (data && data.message) || "Incorrect passcode.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      try { sessionStorage.setItem(PASS_STORAGE_KEY, teacherPass); } catch (e) {}
+      questions = Array.isArray(data.items) ? data.items : [];
+      $("gate-view").classList.add("hidden");
+      $("app-view").classList.remove("hidden");
+      $("sync-label").textContent = "Synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      renderList();
+    } catch (err) {
+      teacherPass = "";
+      errEl.textContent = err.name === "AbortError" ? "Server busy. Try again." : "Could not reach server.";
+      errEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Open Question Bank";
+    }
+  }
+
+  // Event wiring
+  $("gate-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const p = $("pass-input").value.trim();
+    if (!p) {
+      $("gate-err").textContent = "Please enter the teacher passcode.";
+      $("gate-err").classList.remove("hidden");
+      return;
+    }
+    unlockWithPass(p);
+  });
+
+  $("btn-add").addEventListener("click", () => openModal(null));
+  $("btn-refresh").addEventListener("click", () => loadQuestions(false));
+  $("btn-lock").addEventListener("click", () => lockPage(""));
+  $("modal-close").addEventListener("click", closeModal);
+  $("modal-cancel").addEventListener("click", closeModal);
+  $("modal-backdrop").addEventListener("click", (e) => { if (e.target === $("modal-backdrop")) closeModal(); });
+  $("q-type").addEventListener("change", syncTypeFields);
+  $("q-form").addEventListener("submit", handleFormSubmit);
+
+  $("f-search").addEventListener("input", renderList);
+  $("f-section").addEventListener("change", renderList);
+  $("f-type").addEventListener("change", renderList);
+
+  $("q-list").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-id");
+    const act = btn.getAttribute("data-act");
+    if (act === "edit") {
+      const item = questions.find((x) => x.id === id);
+      if (item) openModal(item);
+    } else if (act === "delete") {
+      handleDelete(id, btn);
+    }
+  });
+
+  // Auto-unlock if passcode already stored for this browser tab
+  try {
+    const saved = sessionStorage.getItem(PASS_STORAGE_KEY);
+    if (saved) unlockWithPass(saved);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
+
