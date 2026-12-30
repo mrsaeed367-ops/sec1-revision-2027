@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Teacher Dashboard — Mr. Ahmed Emam</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: #F8FAFC;
+    color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .hidden { display: none !important; }
+  .ar { direction: rtl; text-align: right; font-family: 'Cairo', system-ui, sans-serif; }
+
+  /* Sign-in Gate */
+  .gate {
+    position: fixed; inset: 0; z-index: 50;
+    background: #F1F5F9;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .gate-card {
+    width: 100%; max-width: 380px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    padding: 28px;
+  }
+  .gate-title { margin: 0; font-size: 18px; font-weight: 700; text-align: center; }
+  .gate-sub { margin: 4px 0 20px; font-size: 12px; color: #64748B; text-align: center; }
+  .gate-divider { border-top: 1px solid #F1F5F9; padding-top: 18px; }
+  .field-label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+  .input {
+    width: 100%; padding: 10px 12px; font-size: 14px;
+    border: 1px solid #CBD5E1; border-radius: 8px;
+    outline: none; background: #FFFFFF; color: #0F172A;
+  }
+  .input:focus { border-color: #1D4ED8; box-shadow: 0 0 0 3px #DBEAFE; }
+  .input-code { text-align: center; font-family: ui-monospace, monospace; letter-spacing: 0.08em; font-weight: 600; }
+  .btn-primary {
+    width: 100%; margin-top: 12px; padding: 10px 14px;
+    border: none; border-radius: 8px;
+    background: #1D4ED8; color: #FFFFFF;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary:hover:not(:disabled) { background: #1E40AF; }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .err-box {
+    margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #FEF2F2; border: 1px solid #FECACA;
+    color: #B91C1C; font-size: 12px; font-weight: 500;
+  }
+
+  /* Dashboard Header */
+  header {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .header-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 0;
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: #64748B; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .meta-time { font-size: 12px; color: #64748B; margin-right: 4px; }
+  .btn-outline {
+    padding: 7px 12px; font-size: 12px; font-weight: 600;
+    background: #FFFFFF; color: #334155;
+    border: 1px solid #CBD5E1; border-radius: 8px; cursor: pointer;
+  }
+  .btn-outline:hover:not(:disabled) { background: #F8FAFC; color: #0F172A; }
+  .btn-outline.active { background: #EFF6FF; border-color: #1D4ED8; color: #1D4ED8; }
+
+  /* Main */
+  main { padding: 20px 0 40px; }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi-card {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .kpi-label { font-size: 11px; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-value { font-size: 22px; font-weight: 700; margin-top: 4px; color: #0F172A; }
+  .kpi-value.green { color: #15803D; }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .search-input { width: 240px; max-width: 100%; padding: 7px 11px; font-size: 13px; }
+  .count-label { font-size: 12px; color: #64748B; }
+
+  /* Table */
+  .table-wrap {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 820px; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 600;
+    color: #475569; text-transform: uppercase; letter-spacing: 0.04em;
+    background: #F8FAFC; border-bottom: 1px solid #E2E8F0;
+    padding: 10px 12px; white-space: nowrap; user-select: none;
+  }
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: #1D4ED8; }
+  th.sorted { color: #1D4ED8; }
+  tbody tr { border-bottom: 1px solid #F1F5F9; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 11px 12px; vertical-align: top; }
+
+  /* Active Today Highlight */
+  tr.row-today { background: #F0FDF4; }
+  tr.row-today td:first-child { box-shadow: inset 3px 0 0 #16A34A; }
+
+  .code-mono { font-family: ui-monospace, monospace; font-weight: 600; font-size: 12px; color: #0F172A; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-today { background: #DCFCE7; color: #166534; }
+  .badge-live { background: #16A34A; color: #FFFFFF; }
+  .badge-sec { background: #EFF6FF; color: #1D4ED8; }
+  .badge-blocked { background: #FEE2E2; color: #991B1B; }
+  .muted { color: #94A3B8; font-size: 12px; }
+
+  /* Sessions Cell */
+  .sess-latest { font-size: 12px; color: #334155; white-space: nowrap; }
+  .sess-toggle {
+    margin-top: 4px; padding: 2px 7px; font-size: 11px; font-weight: 600;
+    background: #F1F5F9; color: #334155; border: 1px solid #E2E8F0;
+    border-radius: 6px; cursor: pointer;
+  }
+  .sess-toggle:hover { background: #E2E8F0; }
+  .sess-detail-row td { background: #F8FAFC; padding: 10px 16px; }
+  .sess-list {
+    display: grid; gap: 6px; font-size: 12px;
+  }
+  .sess-item {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px;
+    padding: 6px 10px;
+  }
+  .est-tag { font-size: 11px; color: #B45309; background: #FEF3C7; padding: 1px 6px; border-radius: 4px; }
+  .empty-state { text-align: center; padding: 36px 16px; color: #64748B; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- TEACHER PASSCODE GATE -->
+<div id="teacher-gate" class="gate">
+  <div class="gate-card">
+    <h1 class="gate-title">Mr. Ahmed Emam</h1>
+    <p class="gate-sub">Secondary 1 Revision · Teacher Dashboard</p>
+    <div class="gate-divider">
+      <form id="teacher-form" novalidate>
+        <label class="field-label" for="teacher-pass">Teacher Passcode</label>
+        <input id="teacher-pass" type="password" autocomplete="current-password" placeholder="Enter teacher passcode" class="input input-code" />
+        <div id="gate-error" class="err-box ar hidden"></div>
+        <button id="gate-btn" type="submit" class="btn-primary">Open Dashboard</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD SHELL -->
+<div id="dash-shell" class="hidden">
+  <header>
+    <div class="container header-row">
+      <div class="brand">
+        <h1>Teacher Dashboard — Secondary 1 Revision</h1>
+        <p>Live student progress &amp; session log (Cairo time)</p>
+      </div>
+      <div class="header-actions">
+        <span id="last-updated" class="meta-time"></span>
+        <button id="refresh-btn" type="button" class="btn-outline">Refresh</button>
+        <button id="signout-btn" type="button" class="btn-outline">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Today</div>
+        <div id="kpi-today" class="kpi-value green">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Activated Codes</div>
+        <div id="kpi-activated" class="kpi-value">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Minutes</div>
+        <div id="kpi-minutes" class="kpi-value">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Average Score</div>
+        <div id="kpi-score" class="kpi-value">—</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <input id="search-box" type="text" placeholder="Search code or student name..." class="input search-input" />
+        <button id="today-only-btn" type="button" class="btn-outline">Active Today Only</button>
+      </div>
+      <span id="row-count" class="count-label"></span>
+    </div>
+
+    <div id="dash-error" class="err-box ar hidden" style="margin-bottom: 12px;"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th class="sortable" data-sort="name">Student Name <span class="sort-arrow"></span></th>
+            <th class="sortable sorted" data-sort="lastSeen">Last Seen <span class="sort-arrow">↓</span></th>
+            <th>Sessions (Opened → Closed)</th>
+            <th class="sortable" data-sort="minutes">Minutes <span class="sort-arrow"></span></th>
+            <th class="sortable" data-sort="score">Score <span class="sort-arrow"></span></th>
+            <th>Stopped At</th>
+          </tr>
+        </thead>
+        <tbody id="students-tbody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+const ACCESS_API_URL = "https://script.google.com/macros/s/AKfycbwsX_c8v9avn_6WhrMnjVULjmh1jKu4l07TqieIubZ5iDYDt2QeUjJ68dmVDQtXdvsVdA/exec";
+const PASS_STORAGE_KEY = "ae_sec1_2027_teacher_key";
+
+const SECTION_LABELS = {
+  vocab: "Vocabulary",
+  grammar: "Grammar",
+  rewrite: "Rewrite",
+  hamlet: "Hamlet",
+  poetry: "Poetry",
+  exam: "Model Exam"
+};
+
+const dashState = {
+  passcode: "",
+  students: [],
+  sortKey: "lastSeen",
+  sortDir: "desc",
+  todayOnly: false,
+  search: "",
+  expandedCodes: {}
+};
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function parseScoreVal(scoreStr) {
+  const m = String(scoreStr || "").match(/^(\d+)\s*\/\s*(\d+)/);
+  if (!m) return { correct: -1, answered: -1 };
+  return { correct: parseInt(m[1], 10), answered: parseInt(m[2], 10) };
+}
+
+function shortTime(str) {
+  if (!str) return "—";
+  // "yyyy-MM-dd HH:mm:ss" -> "MM-dd HH:mm"
+  const m = str.match(/^\d{4}-(\d{2}-\d{2})\s+(\d{2}:\d{2})/);
+  return m ? `${m[1]} ${m[2]}` : str;
+}
+
+async function fetchAdminData(passcode) {
+  const url = `${ACCESS_API_URL}?action=admin&key=${encodeURIComponent(passcode)}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(url, { method: "GET", redirect: "follow", signal: controller.signal });
+    if (!res.ok) throw new Error("Network error");
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function showGateError(msg) {
+  const el = document.getElementById("gate-error");
+  if (!msg) { el.classList.add("hidden"); return; }
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+
+function showDashError(msg) {
+  const el = document.getElementById("dash-error");
+  if (!msg) { el.classList.add("hidden"); return; }
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+
+function updateKPIs() {
+  const list = dashState.students;
+  const todayCount = list.filter(s => s.isToday).length;
+  const activatedCount = list.filter(s => s.activated || s.lastSeenMs > 0).length;
+  const totalMins = list.reduce((sum, s) => sum + (s.minutes || 0), 0);
+
+  let scoredCount = 0, pctSum = 0;
+  list.forEach(s => {
+    const sc = parseScoreVal(s.score);
+    if (sc.answered > 0) {
+      scoredCount++;
+      pctSum += (sc.correct / sc.answered) * 100;
+    }
+  });
+
+  document.getElementById("kpi-today").textContent = todayCount;
+  document.getElementById("kpi-activated").textContent = `${activatedCount} / ${list.length}`;
+  document.getElementById("kpi-minutes").textContent = totalMins;
+  document.getElementById("kpi-score").textContent = scoredCount ? `${Math.round(pctSum / scoredCount)}%` : "—";
+}
+
+function compareStudents(a, b) {
+  // Always pin today's active students at the top
+  if (a.isToday !== b.isToday) return a.isToday ? -1 : 1;
+
+  const dir = dashState.sortDir === "asc" ? 1 : -1;
+  if (dashState.sortKey === "name") {
+    const na = (a.name || "zzz").toLowerCase();
+    const nb = (b.name || "zzz").toLowerCase();
+    return na.localeCompare(nb) * dir;
+  }
+  if (dashState.sortKey === "minutes") {
+    return ((a.minutes || 0) - (b.minutes || 0)) * dir;
+  }
+  if (dashState.sortKey === "score") {
+    const sa = parseScoreVal(a.score);
+    const sb = parseScoreVal(b.score);
+    if (sa.correct !== sb.correct) return (sa.correct - sb.correct) * dir;
+    return (sa.answered - sb.answered) * dir;
+  }
+  // Default: lastSeen
+  return ((a.lastSeenMs || 0) - (b.lastSeenMs || 0)) * dir;
+}
+
+function formatSessionSpan(sess) {
+  const opened = shortTime(sess.openedAt);
+  if (sess.live) {
+    return `${esc(opened)} → <span class="badge badge-live">Live</span>`;
+  }
+  const closed = shortTime(sess.closedAt);
+  const est = sess.estimated ? ` <span class="est-tag" title="No close event received; using last ping">~est.</span>` : "";
+  return `${esc(opened)} → ${esc(closed)}${est}`;
+}
+
+function renderTable() {
+  const q = dashState.search.trim().toLowerCase();
+  const filtered = dashState.students.filter(s => {
+    if (dashState.todayOnly && !s.isToday) return false;
+    if (!q) return true;
+    return s.code.toLowerCase().includes(q) || (s.name || "").toLowerCase().includes(q);
+  }).sort(compareStudents);
+
+  document.getElementById("row-count").textContent = `Showing ${filtered.length} of ${dashState.students.length} students`;
+
+  const tbody = document.getElementById("students-tbody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No matching students found.</td></tr>`;
+    return;
+  }
+
+  let html = "";
+  filtered.forEach(s => {
+    const rowClass = s.isToday ? "row-today" : "";
+    const todayBadge = s.isLive
+      ? `<span class="badge badge-live">Live</span>`
+      : (s.isToday ? `<span class="badge badge-today">Today</span>` : "");
+    const blockedBadge = s.status === "BLOCKED" ? ` <span class="badge badge-blocked">Blocked</span>` : "";
+
+    let sessCell = `<span class="muted">No sessions</span>`;
+    if (s.sessions && s.sessions.length) {
+      const latest = s.sessions[0];
+      const expanded = Boolean(dashState.expandedCodes[s.code]);
+      sessCell = `<div class="sess-latest">${formatSessionSpan(latest)}</div>`;
+      if (s.sessions.length > 0) {
+        sessCell += `<button type="button" class="sess-toggle" data-expand="${esc(s.code)}">${s.sessions.length} session${s.sessions.length > 1 ? "s" : ""} ${expanded ? "▴" : "▾"}</button>`;
+      }
+    } else if (s.visits > 0) {
+      sessCell = `<span class="muted">${s.visits} visit${s.visits > 1 ? "s" : ""} (pre-log)</span>`;
+    }
+
+    const secLabel = s.section ? (SECTION_LABELS[s.section] || s.section) : "";
+    const secHtml = secLabel ? `<span class="badge badge-sec">${esc(secLabel)}</span>` : `<span class="muted">—</span>`;
+
+    html += `
+      <tr class="${rowClass}">
+        <td><span class="code-mono">${esc(s.code)}</span>${blockedBadge}</td>
+        <td>${s.name ? esc(s.name) : `<span class="muted">Unassigned</span>`}</td>
+        <td>
+          <div>${s.lastSeen ? esc(shortTime(s.lastSeen)) : `<span class="muted">Never</span>`}</div>
+          <div style="margin-top:3px;">${todayBadge}</div>
+        </td>
+        <td>${sessCell}</td>
+        <td><strong>${s.minutes || 0}</strong> <span class="muted">min</span></td>
+        <td>${s.score ? `<strong>${esc(s.score)}</strong>` : `<span class="muted">—</span>`}</td>
+        <td>${secHtml}</td>
+      </tr>
+    `;
+
+    if (dashState.expandedCodes[s.code] && s.sessions && s.sessions.length) {
+      const items = s.sessions.map(sess => `
+        <div class="sess-item">
+          <span>${formatSessionSpan(sess)}</span>
+          <span class="muted">${sess.minutes || 0} min</span>
+          ${sess.reason ? `<span class="muted">(${esc(sess.reason)})</span>` : ""}
+        </div>
+      `).join("");
+      html += `
+        <tr class="sess-detail-row">
+          <td colspan="7"><div class="sess-list">${items}</div></td>
+        </tr>
+      `;
+    }
+  });
+
+  tbody.innerHTML = html;
+}
+
+function updateSortHeaders() {
+  document.querySelectorAll("th.sortable").forEach(th => {
+    const key = th.dataset.sort;
+    const arrow = th.querySelector(".sort-arrow");
+    if (key === dashState.sortKey) {
+      th.classList.add("sorted");
+      arrow.textContent = dashState.sortDir === "asc" ? "↑" : "↓";
+    } else {
+      th.classList.remove("sorted");
+      arrow.textContent = "";
+    }
+  });
+}
+
+async function loadDashboard(passcode, fromGate) {
+  const btn = fromGate ? document.getElementById("gate-btn") : document.getElementById("refresh-btn");
+  const prevText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = fromGate ? "Checking..." : "Refreshing...";
+  showGateError("");
+  showDashError("");
+
+  try {
+    const data = await fetchAdminData(passcode);
+    if (!data || !data.ok) {
+      const msg = (data && data.message) || "كود المعلم غير صحيح.";
+      if (fromGate) {
+        showGateError(msg);
+      } else {
+        signOutTeacher(msg);
+      }
+      return;
+    }
+    dashState.passcode = passcode;
+    dashState.students = data.students || [];
+    try { sessionStorage.setItem(PASS_STORAGE_KEY, passcode); } catch (e) {}
+    document.getElementById("teacher-gate").classList.add("hidden");
+    document.getElementById("dash-shell").classList.remove("hidden");
+    document.getElementById("last-updated").textContent = `Updated ${shortTime(data.generatedAt)}`;
+    updateKPIs();
+    updateSortHeaders();
+    renderTable();
+  } catch (err) {
+    const msg = (err && err.name === "AbortError")
+      ? "الخادم مشغول دلوقتي. جرّب تاني بعد ثانيتين."
+      : "تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.";
+    if (fromGate) showGateError(msg); else showDashError(msg);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevText;
+  }
+}
+
+function signOutTeacher(msg) {
+  dashState.passcode = "";
+  dashState.students = [];
+  try { sessionStorage.removeItem(PASS_STORAGE_KEY); } catch (e) {}
+  document.getElementById("dash-shell").classList.add("hidden");
+  document.getElementById("teacher-gate").classList.remove("hidden");
+  document.getElementById("teacher-pass").value = "";
+  if (msg) showGateError(msg);
+}
+
+// Event wiring
+document.getElementById("teacher-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = document.getElementById("teacher-pass");
+  const val = (input.value || "").trim();
+  if (!val) {
+    showGateError("من فضلك اكتب كود المعلم الأول.");
+    input.focus();
+    return;
+  }
+  loadDashboard(val, true);
+});
+
+document.getElementById("refresh-btn").addEventListener("click", () => {
+  if (dashState.passcode) loadDashboard(dashState.passcode, false);
+});
+
+document.getElementById("signout-btn").addEventListener("click", () => signOutTeacher(""));
+
+document.getElementById("search-box").addEventListener("input", e => {
+  dashState.search = e.target.value || "";
+  renderTable();
+});
+
+document.getElementById("today-only-btn").addEventListener("click", e => {
+  dashState.todayOnly = !dashState.todayOnly;
+  e.currentTarget.classList.toggle("active", dashState.todayOnly);
+  renderTable();
+});
+
+document.querySelectorAll("th.sortable").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.sort;
+    if (dashState.sortKey === key) {
+      dashState.sortDir = dashState.sortDir === "asc" ? "desc" : "asc";
+    } else {
+      dashState.sortKey = key;
+      dashState.sortDir = key === "name" ? "asc" : "desc";
+    }
+    updateSortHeaders();
+    renderTable();
+  });
+});
+
+document.getElementById("students-tbody").addEventListener("click", e => {
+  const btn = e.target.closest("[data-expand]");
+  if (!btn) return;
+  const code = btn.getAttribute("data-expand");
+  dashState.expandedCodes[code] = !dashState.expandedCodes[code];
+  renderTable();
+});
+
+// Auto-restore passcode for current tab session
+(function initTeacherGate() {
+  let saved = "";
+  try { saved = sessionStorage.getItem(PASS_STORAGE_KEY) || ""; } catch (e) {}
+  if (saved) loadDashboard(saved, true);
+})();
+</script>
+</body>
+</html>
+
