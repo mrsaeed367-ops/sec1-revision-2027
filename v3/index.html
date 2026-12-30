@@ -63,6 +63,287 @@ tailwind.config = {
   .gate-input::placeholder { color: #B4AEA3; }
   .gate-input:focus { background: #FFFFFF; border-color: #16181D; box-shadow: 0 0 0 3px rgba(22,24,29,0.08); }
   #panel-pass.hidden, #panel-code.hidden, #access-error.hidden { display: none !important; }
+  /* === REDESIGNED STUDENT SIGN-IN GATE === */
+  #access-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #FAF8F4;
+    color: #16181D;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    min-height: 100vh;
+  }
+  #access-gate.hidden,
+  #access-error.hidden {
+    display: none !important;
+  }
+  .gate-editorial {
+    background: #FAF8F4;
+    padding: 44px clamp(28px, 5vw, 72px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid #E6E0D4;
+  }
+  .gate-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #E6E0D4;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6B655B;
+  }
+  .gate-hero { margin: 40px 0 32px; }
+  .gate-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .gate-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    object-fit: contain;
+    border: 1px solid #DDD6C9;
+    background: #FFFFFF;
+    flex-shrink: 0;
+  }
+  .gate-teacher-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #16181D;
+    line-height: 1.25;
+  }
+  .gate-teacher-meta {
+    font-size: 12px;
+    color: #6B655B;
+    margin-top: 2px;
+  }
+  .gate-headline {
+    font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+    font-size: clamp(30px, 3.4vw, 44px);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: #16181D;
+    margin: 0 0 14px;
+  }
+  .gate-headline em {
+    font-style: italic;
+    color: #1D4ED8;
+  }
+  .gate-deck {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #4E4A42;
+    max-width: 44ch;
+  }
+  .gate-index {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    border-top: 1px solid #E6E0D4;
+  }
+  .gate-index li {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #EDE8DE;
+    font-size: 13px;
+  }
+  .gate-index .idx-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #8C857A;
+  }
+  .gate-index .idx-title { font-weight: 500; color: #1F2329; }
+  .gate-index .idx-meta {
+    font-size: 12px;
+    color: #6B655B;
+    font-variant-numeric: tabular-nums;
+  }
+  .gate-colophon {
+    margin-top: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: #7A7367;
+  }
+  .gate-signin {
+    background: #FFFFFF;
+    padding: 44px clamp(24px, 5vw, 64px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .gate-form-wrap {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .gate-mobile-brand {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #ECEAE4;
+  }
+  .gate-form-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #1D4ED8;
+    margin-bottom: 8px;
+  }
+  .gate-form-title {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: #16181D;
+    margin: 0 0 8px;
+    letter-spacing: -0.015em;
+  }
+  .gate-form-sub {
+    margin: 0 0 26px;
+    font-size: 13px;
+    color: #525866;
+  }
+  .gate-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2D323B;
+    margin-bottom: 7px;
+  }
+  .gate-label .hint {
+    font-weight: 400;
+    font-size: 11px;
+    color: #7A8291;
+  }
+  #access-code-input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1.5px solid #D4CFC5;
+    border-radius: 6px;
+    background: #FCFBF9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #16181D;
+    outline: none;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+  }
+  #access-code-input::placeholder {
+    color: #B4AEA3;
+    font-weight: 500;
+  }
+  #access-code-input:focus {
+    background: #FFFFFF;
+    border-color: #16181D;
+    box-shadow: 0 0 0 3px rgba(22, 24, 29, 0.08);
+  }
+  #access-error {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #B91C1C;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  #access-submit-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border: 1px solid #16181D;
+    border-radius: 6px;
+    background: #16181D;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.15s, transform 0.06s;
+  }
+  #access-submit-btn:hover:not(:disabled) { background: #272B35; }
+  #access-submit-btn:active:not(:disabled) { transform: translateY(1px); }
+  #access-submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+  .gate-device-note {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #6B7280;
+    line-height: 1.65;
+  }
+  .gate-help {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid #ECEAE4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    color: #525866;
+  }
+  .gate-help a {
+    color: #16181D;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid #16181D;
+    padding-bottom: 1px;
+  }
+  .gate-help a:hover {
+    color: #1D4ED8;
+    border-bottom-color: #1D4ED8;
+  }
+  @media (max-width: 820px) {
+    #access-gate { grid-template-columns: 1fr; background: #FFFFFF; }
+    .gate-editorial { display: none; }
+    .gate-signin { justify-content: flex-start; padding: 28px 20px 36px; }
+    .gate-mobile-brand { display: flex; }
+  }
+
+  .gate-modes {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    padding: 4px; background: #F1EEE7; border-radius: 8px; margin-bottom: 20px;
+  }
+  .gate-mode {
+    padding: 9px 6px; border: 0; border-radius: 6px; background: transparent;
+    font-family: inherit; font-size: 12.5px; font-weight: 600; color: #6B655B; cursor: pointer;
+  }
+  .gate-mode.on { background: #FFFFFF; color: #16181D; box-shadow: 0 1px 2px rgba(15,23,42,0.08); }
+  .gate-input {
+    width: 100%; padding: 13px 14px; border: 1.5px solid #D4CFC5; border-radius: 6px;
+    background: #FCFBF9; font-family: inherit; font-size: 15px; color: #16181D; outline: none;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+  }
+  .gate-input::placeholder { color: #B4AEA3; }
+  .gate-input:focus { background: #FFFFFF; border-color: #16181D; box-shadow: 0 0 0 3px rgba(22,24,29,0.08); }
+  #panel-pass.hidden, #panel-code.hidden, #access-error.hidden { display: none !important; }
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1a33">
