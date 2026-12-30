@@ -1075,7 +1075,7 @@ const SECTION_VIDEOS = {
   dialogue:     { en: 'Dialogue Writing', ar: 'كتابة الحوار', dur: '1:54', id: '1v8rQGWUaVbthlqJhVySg5MkMKf38FY4C' },
   quotations:   { en: 'Comment on Two Quotations', ar: 'التعليق على اقتباسين', dur: '2:20', id: '1b229eCjba0Kl0Lz8kD4tiICdLrQiVLdU' },
   hamlet_chars: { en: 'Hamlet: The Characters', ar: 'شخصيات هاملت', dur: '2:17', id: '16cpLvfSbd-PglmJuIVPmKgYw4bEjA2Wh' },
-  poetry_terms: { en: 'Poetry Terms', ar: 'مصطلحات الشعر', dur: '2:13', id: '1rRKwg148JfjRKv9GlmNLdzg29Mclo_xl' }
+  poetry_terms: { en: 'Poetry Terms', ar: 'مصطلحات الشعر', dur: '2:16', file: 'videos/poetry_terms_720p.mp4', poster: 'posters/poetry_terms_720p.jpg' }
 };
 
 function sectionVideoHtml(key) {
@@ -1098,9 +1098,14 @@ function sectionVideoHtml(key) {
           <button type="button" onclick="closeSectionVideo('${key}')" class="px-2 py-0.5 rounded border border-slate-600 text-slate-200 font-medium">إغلاق</button>
         </span>
       </div>
-      <div class="relative w-full" style="padding-top:56.25%;">
-        <iframe id="svp-${key}-frame" src="" class="absolute inset-0 w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>
-      </div>
+      ${v.file ? `<video id="svp-${key}-video" controls playsinline preload="metadata" controlsList="nodownload" poster="${escapeHtml(v.poster || '')}" class="w-full block bg-black" style="max-height:70vh">
+        <source src="${escapeHtml(v.file)}" type="video/mp4">
+      </video>
+      <div class="p-2 bg-slate-900">
+        <button type="button" id="svp-${key}-fs" onclick="fullscreenSectionVideo('${key}')" class="w-full flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded-md border border-brand-600 bg-brand-50 text-brand-700 font-semibold">&#9974; شاهد بالحجم الكامل</button>
+      </div>` : `<div class="relative w-full" style="padding-top:56.25%;">
+        <iframe id="svp-${key}-frame" src="" class="absolute inset-0 w-full h-full border-0" allow="autoplay, fullscreen" allowfullscreen></iframe>
+      </div>`}
     </div>
   </div>`;
 }
@@ -1119,16 +1124,40 @@ function openSectionVideo(key) {
   const title = document.getElementById('svp-' + key + '-title');
   const ext = document.getElementById('svp-' + key + '-ext');
   const frame = document.getElementById('svp-' + key + '-frame');
+  const vid = document.getElementById('svp-' + key + '-video');
   if (title) title.textContent = v.en + ' \u2014 ' + v.ar + ' (' + v.dur + ')';
-  if (ext) ext.href = 'https://drive.google.com/file/d/' + v.id + '/view';
-  if (frame) frame.src = 'https://drive.google.com/file/d/' + v.id + '/preview';
+  if (v.file) {
+    if (ext) ext.href = v.file;
+    if (vid) { try { vid.currentTime = 0; const pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+  } else {
+    if (ext) ext.href = 'https://drive.google.com/file/d/' + v.id + '/view';
+    if (frame) frame.src = 'https://drive.google.com/file/d/' + v.id + '/preview';
+  }
   if (wrap) { wrap.classList.remove('hidden'); try { wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+}
+
+function fullscreenSectionVideo(key) {
+  const vid = document.getElementById('svp-' + key + '-video');
+  if (!vid) return;
+  try {
+    if (vid.requestFullscreen) vid.requestFullscreen();
+    else if (vid.webkitRequestFullscreen) vid.webkitRequestFullscreen();
+    else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+  } catch (e) {}
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      const p = screen.orientation.lock('landscape');
+      if (p && p.catch) p.catch(function () {});
+    }
+  } catch (e) {}
 }
 
 function closeSectionVideo(key) {
   const wrap = document.getElementById('svp-' + key);
   const frame = document.getElementById('svp-' + key + '-frame');
+  const vid = document.getElementById('svp-' + key + '-video');
   if (frame) frame.src = '';
+  if (vid) { try { vid.pause(); } catch (e) {} }
   if (wrap) wrap.classList.add('hidden');
 }
 
