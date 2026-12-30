@@ -149,7 +149,7 @@ tailwind.config = {
       </div>
     </div>
 
-    <div class="border-t border-slate-100 pt-4 flex items-center justify-between text-xs text-slate-500">
+    <div id="signin-help-row" class="border-t border-slate-100 pt-4 flex items-center justify-between text-xs text-slate-500">
       <span class="ar">تحتاج كود؟</span>
       <a href="https://wa.me/201125503155" target="_blank" rel="noopener" class="font-semibold text-brand-600 hover:underline">WhatsApp: 01125503155</a>
     </div>
@@ -1847,6 +1847,8 @@ function openNameStep() {
   if (form) form.classList.add('hidden');
   if (modeRow) modeRow.classList.add('hidden');
   if (roleTabs) roleTabs.classList.add('hidden');
+  const helpRow = document.getElementById('signin-help-row');
+  if (helpRow) helpRow.classList.add('hidden');
   if (intro) intro.classList.add('hidden');
   if (namePanel) namePanel.classList.remove('hidden');
   const err = document.getElementById('access-error');
@@ -1868,6 +1870,8 @@ function closeNameStep() {
   if (form) form.classList.remove('hidden');
   if (modeRow) modeRow.classList.remove('hidden');
   if (roleTabs) roleTabs.classList.remove('hidden');
+  const helpRow2 = document.getElementById('signin-help-row');
+  if (helpRow2) helpRow2.classList.remove('hidden');
   if (intro) intro.classList.remove('hidden');
 }
 
