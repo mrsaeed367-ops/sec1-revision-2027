@@ -213,6 +213,8 @@
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">الأسئلة</button>
       <button type="button" id="view-feedback-btn" onclick="setTeacherView('feedback')"
         style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">التقييمات</button>
+      <button type="button" id="view-asks-btn" onclick="setTeacherView('asks')"
+        style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:14px;font-weight:700;cursor:pointer;">أسئلة الطلبة</button>
     </div>
 
     <div id="codes-view">
@@ -326,6 +328,17 @@
       <div id="fb-avg" style="font-size:13px;font-weight:700;color:#0F172A;">—</div>
     </div>
     <div id="fb-list" style="font-size:13px;color:#64748B;">…</div>
+  </section>
+
+  <section id="asks-view" style="display:none;margin-top:32px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;font-size:16px;font-weight:700;color:#0F172A;">أسئلة الطلبة</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#64748B;">الأسئلة اللي الطلبة بعتوها من صفحتهم، الأحدث الأول. محدش بيشوف سؤال حد تاني.</p>
+      </div>
+      <div id="asks-open" style="font-size:13px;font-weight:700;color:#0F172A;">—</div>
+    </div>
+    <div id="asks-list" style="font-size:13px;color:#64748B;">…</div>
   </section>
 
   </main>
@@ -590,6 +603,7 @@ async function loadDashboard(passcode, fromGate) {
     dashState.passcode = passcode;
     qLoad();
     dashState.students = data.students || [];
+    updateAsksBadge(data.asksNew);
     try { sessionStorage.setItem(PASS_STORAGE_KEY, passcode); } catch (e) {}
     document.getElementById("teacher-gate").classList.add("hidden");
     document.getElementById("dash-shell").classList.remove("hidden");
@@ -618,8 +632,62 @@ function signOutTeacher(msg) {
   if (msg) showGateError(msg);
 }
 
+function updateAsksBadge(n) {
+  const b = document.getElementById('view-asks-btn');
+  if (!b) return;
+  b.textContent = (n > 0) ? ('أسئلة الطلبة (' + n + ')') : 'أسئلة الطلبة';
+}
+
+async function loadAsks(passcode) {
+  const list = document.getElementById('asks-list');
+  const openEl = document.getElementById('asks-open');
+  if (!list) return;
+  if (!passcode) { list.textContent = 'سجّل دخول الأول.'; return; }
+  list.textContent = 'جاري التحميل…';
+  try {
+    const res = await fetch(ACCESS_API_URL + '?action=list_asks&key=' + encodeURIComponent(passcode) + '&_=' + Date.now());
+    const data = await res.json();
+    if (!data || !data.ok) { list.textContent = (data && data.message) || 'مش قادر أجيب الأسئلة.'; return; }
+    updateAsksBadge(data.open);
+    if (openEl) openEl.textContent = data.open ? (data.open + ' محتاج رد') : 'كله اتجاوب';
+    if (!data.items || !data.items.length) { list.innerHTML = '<div style="color:#64748B;">لسه مفيش أسئلة من الطلبة.</div>'; return; }
+    list.innerHTML = data.items.map(function (it) {
+      const done = it.status === 'done';
+      return '<div style="border:1px solid ' + (done ? '#E2E8F0' : '#FDE68A') + ';border-radius:10px;padding:10px 12px;margin-bottom:8px;background:' + (done ? '#F8FAFC' : '#FFFBEB') + ';">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<div style="font-weight:700;color:#0F172A;">' + esc(it.name || '(بدون اسم)') +
+            ' <span style="font-family:ui-monospace,monospace;font-weight:600;color:#475569;font-size:12px;">' + esc(it.code) + '</span></div>' +
+          '<div style="font-size:11px;color:#94A3B8;">' + esc(it.time || '') + '</div>' +
+        '</div>' +
+        '<div class="ar" style="margin-top:6px;color:#334155;white-space:pre-wrap;">' + esc(it.text) + '</div>' +
+        '<div style="margin-top:8px;">' +
+          '<button type="button" data-ask-row="' + it.row + '" data-ask-status="' + (done ? 'new' : 'done') + '" style="padding:5px 10px;border-radius:8px;border:1px solid ' + (done ? '#CBD5E1' : '#16A34A') + ';background:' + (done ? '#FFFFFF' : '#16A34A') + ';color:' + (done ? '#334155' : '#fff') + ';font-size:12px;font-weight:700;cursor:pointer;">' + (done ? 'رجّعها جديدة' : 'تم الرد') + '</button>' +
+          (done && it.answeredAt ? '<span style="margin-left:8px;font-size:11px;color:#94A3B8;">اترد ' + esc(it.answeredAt) + '</span>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+    list.querySelectorAll('[data-ask-row]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        markAsk(Number(btn.getAttribute('data-ask-row')), btn.getAttribute('data-ask-status'));
+      });
+    });
+  } catch (e) {
+    list.textContent = 'تعذر الاتصال.';
+  }
+}
+
+async function markAsk(row, status) {
+  try {
+    const res = await fetch(ACCESS_API_URL + '?action=mark_ask&key=' + encodeURIComponent(dashState.passcode) + '&row=' + row + '&status=' + encodeURIComponent(status), { method: 'GET', redirect: 'follow' });
+    const data = await res.json();
+    if (data && data.ok) { loadAsks(dashState.passcode); } else { alert((data && data.message) || 'مش قادر أحدّث السؤال.'); }
+  } catch (e) {
+    alert('تعذر الاتصال.');
+  }
+}
+
 function setTeacherView(view) {
-  const panels = { codes: 'codes-view', questions: 'qbank', feedback: 'feedback-view' };
+  const panels = { codes: 'codes-view', questions: 'qbank', feedback: 'feedback-view', asks: 'asks-view' };
   Object.keys(panels).forEach(k => {
     const el = document.getElementById(panels[k]);
     if (el) el.style.display = (k === view) ? '' : 'none';
@@ -635,6 +703,7 @@ function setTeacherView(view) {
   try { window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); } catch (e) { window.scrollTo(0, 0); }
   if (view === 'questions') { try { qLoad(); } catch (e) {} }
   if (view === 'feedback') { try { loadFeedback(dashState.passcode); } catch (e) {} }
+  if (view === 'asks') { try { loadAsks(dashState.passcode); } catch (e) {} }
 }
 
 function starsText(n) {
