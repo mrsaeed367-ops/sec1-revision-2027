@@ -212,6 +212,9 @@ tailwind.config = {
             <span id="global-score">0</span> / <span id="global-answered">0</span>
           </div>
 
+          <button onclick="openAskModal()" title="اسأل مستر أحمد" aria-label="اسأل مستر أحمد" class="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10.5h8m-8 4h5m-9.75 5.25V6.75A2.25 2.25 0 015.5 4.5h13a2.25 2.25 0 012.25 2.25v7.5A2.25 2.25 0 0118.5 16.5H9l-4.5 3.75z"/></svg>
+          </button>
           <button onclick="signOutAccess()" class="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50" title="Sign out">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
           </button>
@@ -270,6 +273,13 @@ tailwind.config = {
         </div>
       </div>
       <div id="ov-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <div class="rounded-xl border border-slate-200 bg-white p-4 flex items-start justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-slate-900">عندك سؤال؟</div>
+          <p class="ar text-[11px] text-slate-500 mt-0.5">ابعت سؤالك لمستر أحمد من هنا. سؤالك بيوصله لوحده، وباقي الطلبة مش بيشوفوه.</p>
+        </div>
+        <button onclick="openAskModal()" class="shrink-0 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">اسأل</button>
+      </div>
       <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
         <p class="ar text-[11px] text-slate-600 leading-relaxed">التقدّم بيتحسب من الأسئلة اللي حلتها وبيتحفظ على جهازك.</p>
       </div>
@@ -2518,6 +2528,59 @@ function mountSectionProgress() {
 }
 
 
+
+/* ---------------- ask Mr Ahmed ---------------- */
+function openAskModal() {
+  const el = document.getElementById('ask-modal');
+  if (!el) return;
+  el.classList.remove('hidden');
+  const err = document.getElementById('ask-error');
+  const done = document.getElementById('ask-done');
+  if (err) err.classList.add('hidden');
+  if (done) done.classList.add('hidden');
+  const ta = document.getElementById('ask-text');
+  if (ta) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 100);
+  updateAskCount();
+}
+function closeAskModal() {
+  const el = document.getElementById('ask-modal');
+  if (el) el.classList.add('hidden');
+}
+function updateAskCount() {
+  const ta = document.getElementById('ask-text');
+  const c = document.getElementById('ask-count');
+  if (ta && c) c.textContent = (ta.value || '').length + ' / 600';
+}
+async function submitAsk() {
+  const ta = document.getElementById('ask-text');
+  const err = document.getElementById('ask-error');
+  const done = document.getElementById('ask-done');
+  const btn = document.getElementById('ask-send');
+  const text = ((ta && ta.value) || '').trim();
+  if (err) err.classList.add('hidden');
+  if (done) done.classList.add('hidden');
+  if (text.length < 3) { if (err) { err.textContent = 'اكتب سؤالك الأول.'; err.classList.remove('hidden'); } return; }
+  if (!activeCode || !activeToken) { if (err) { err.textContent = 'سجّل دخول الأول عشان السؤال يوصله باسمك.'; err.classList.remove('hidden'); } return; }
+  const oldLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    const data = await callApi({ action: 'ask', code: activeCode, token: activeToken, text: text }, 20000);
+    if (data && data.ok) {
+      if (ta) ta.value = '';
+      updateAskCount();
+      if (done) done.classList.remove('hidden');
+      setTimeout(closeAskModal, 1600);
+    } else if (err) {
+      err.textContent = (data && data.message) || 'مش قادر أبعت السؤال دلوقتي. جرّب تاني.';
+      err.classList.remove('hidden');
+    }
+  } catch (e) {
+    if (err) { err.textContent = 'تعذر الاتصال. جرّب تاني.'; err.classList.remove('hidden'); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = oldLabel || 'ابعت السؤال'; }
+  }
+}
+
 initAccessGate();
 initGrammarFilters();
 renderAhmedVideos();
@@ -2534,6 +2597,7 @@ renderOverview();
 updateProgressUI();
 updateSectionNav();
 updateGlobalScore();
+(function () { const ta = document.getElementById('ask-text'); if (ta) ta.addEventListener('input', updateAskCount); })();
 </script>
 <script>
 if ('serviceWorker' in navigator) {
@@ -2542,5 +2606,23 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+  <!-- ASK MR AHMED -->
+  <div id="ask-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-sm rounded-xl bg-white p-4 space-y-3 shadow-xl">
+      <div class="flex items-start justify-between gap-2">
+        <h3 class="text-sm font-bold text-slate-900">اسأل مستر أحمد</h3>
+        <button onclick="closeAskModal()" aria-label="Close" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <p class="ar text-[11px] text-slate-600 leading-relaxed">اكتب سؤالك في القاعدة أو في أي حاجة وقفت معاك. السؤال بيوصل لمستر أحمد لوحده.</p>
+      <textarea id="ask-text" rows="4" maxlength="600" placeholder="سؤالي…" class="ar w-full text-xs px-3 py-2 rounded-md border border-slate-300 focus:outline-none focus:border-brand-600"></textarea>
+      <div id="ask-error" class="hidden text-[11px] text-red-600 font-medium ar"></div>
+      <div id="ask-done" class="hidden text-[11px] text-emerald-700 font-medium ar">وصل سؤالك لمستر أحمد ✓</div>
+      <div class="flex items-center justify-between gap-2">
+        <span id="ask-count" class="text-[10px] text-slate-400">0 / 600</span>
+        <button id="ask-send" onclick="submitAsk()" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">ابعت السؤال</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
