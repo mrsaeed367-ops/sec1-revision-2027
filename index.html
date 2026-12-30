@@ -1323,6 +1323,7 @@ function isImportedBank(id) {
   return IMPORTED_ID_PREFIXES.some(p => v.indexOf(p) === 0);
 }
 function panelOnly(items) {
+  if (serverBankApplied) return [];
   return (items || []).filter(q => !isImportedBank(q.id));
 }
 
@@ -1406,7 +1407,7 @@ async function loadServerQuestions() {
         if (panel) panel.classList.add('hidden');
       }
       qbankItems = panelOnly(data.items);
-      try { localStorage.setItem(QBANK_KEY, JSON.stringify({ ts: Date.now(), items: qbankItems })); } catch (e) {}
+      try { localStorage.setItem(QBANK_KEY, JSON.stringify({ ts: Date.now(), items: data.items })); } catch (e) {}
       renderQbank();
     }
   } catch (e) {
