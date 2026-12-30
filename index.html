@@ -365,6 +365,7 @@ tailwind.config = {
             </div>
             <div class="relative w-full rounded-lg overflow-hidden bg-black" style="aspect-ratio:16/9;">
               <iframe id="avp-frame" class="absolute inset-0 w-full h-full" src="" title="شرح الجرامر بالفيديو" allow="autoplay; fullscreen" allowfullscreen frameborder="0"></iframe>
+              <video id="avp-video" class="absolute inset-0 w-full h-full hidden bg-black" controls playsinline preload="none" poster=""></video>
             </div>
           </div>
 
@@ -949,7 +950,7 @@ function initGrammarFilters() {
 }
 
 const AHMED_VIDEOS = [
-  { key: 'present_perfect', en: 'Present Perfect & Present Perfect Continuous', ar: 'المضارع التام والمضارع التام المستمر', dur: '4:37', id: '1_lWMUP-3cJ6tjpRv-CV6ArP6dJJZEyts' },
+  { key: 'present_perfect', en: 'Present Perfect & Present Perfect Continuous', ar: 'المضارع التام والمضارع التام المستمر', dur: '7:38', id: '1_lWMUP-3cJ6tjpRv-CV6ArP6dJJZEyts', file: 'videos/present_perfect_720p.mp4', poster: 'posters/present_perfect_720p.jpg' },
   { key: 'future_forms', en: 'Future Forms', ar: 'أشكال المستقبل', dur: '4:03', id: '19yqmJeZNEUbJg9_MpJy5JjQJDOXMRx1Z' },
   { key: 'quantifiers', en: 'Quantifiers', ar: 'محددات الكمية', dur: '3:43', id: '1EXC4LhQb09sbUeIMcxtZ4RTrleNFtkUN' },
   { key: 'general_patterns', en: 'Gerunds, Stative Verbs & Agreement', ar: 'أسماء الفعل وأفعال الحالة والمطابقة', dur: '4:02', id: '15P5Ggg7d1vr8nJsZoeyDZamVq5ysJRyF' },
@@ -1006,8 +1007,16 @@ function openAhmedVideo(i) {
   const body = document.getElementById('ahmed-videos-body');
   if (body && body.classList.contains('hidden')) toggleAhmedVideos();
   if (title) title.textContent = v.en + ' — ' + v.ar;
-  if (open) open.href = 'https://drive.google.com/file/d/' + v.id + '/view';
-  if (frame) frame.src = 'https://drive.google.com/file/d/' + v.id + '/preview';
+  const vid = document.getElementById('avp-video');
+  if (v.file) {
+    if (frame) { frame.src = ''; frame.classList.add('hidden'); }
+    if (vid) { vid.classList.remove('hidden'); vid.poster = v.poster || ''; vid.src = v.file; }
+    if (open) open.href = v.file;
+  } else {
+    if (vid) { try { vid.pause(); } catch (e) {} vid.classList.add('hidden'); vid.removeAttribute('src'); }
+    if (frame) { frame.classList.remove('hidden'); frame.src = 'https://drive.google.com/file/d/' + v.id + '/preview'; }
+    if (open) open.href = 'https://drive.google.com/file/d/' + v.id + '/view';
+  }
   if (player) {
     player.classList.remove('hidden');
     try { player.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
@@ -1103,6 +1112,8 @@ function closeSectionVideo(key) {
 function closeAhmedVideo() {
   const frame = document.getElementById('avp-frame');
   const player = document.getElementById('ahmed-video-player');
+  const vid = document.getElementById('avp-video');
+  if (vid) { try { vid.pause(); } catch (e) {} vid.removeAttribute('src'); try { vid.load(); } catch (e) {} vid.classList.add('hidden'); }
   if (frame) frame.src = '';
   if (player) player.classList.add('hidden');
 }
