@@ -262,7 +262,7 @@ tailwind.config = {
         <button type="button" onclick="toggleAhmedVideos()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
           <div class="flex items-center gap-2.5">
             <svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 12 10.5 15V9l5.25 3Z"/></svg>
-            <span class="ar text-sm font-semibold text-slate-900">شرح الجرامر بالفيديو — ٤ وحدة</span>
+            <span class="ar text-sm font-semibold text-slate-900">شرح الجرامر بالفيديو — <span id="avideos-count">٤</span> وحدة</span>
           </div>
           <span id="avideos-chevron" class="text-xs font-medium text-slate-500">إظهار</span>
         </button>
@@ -594,12 +594,21 @@ const AHMED_VIDEOS = [
   { key: 'present_perfect', en: 'Present Perfect & Present Perfect Continuous', ar: 'المضارع التام والمضارع التام المستمر', dur: '4:24', id: '1Yde_IIyfT5ifTixBHNIVqQ49FKtQ2S1X' },
   { key: 'future_forms', en: 'Future Forms', ar: 'أشكال المستقبل', dur: '4:15', id: '1JucjBnl1ZvEaGypWj97TOceA1iSLnp9o' },
   { key: 'quantifiers', en: 'Quantifiers', ar: 'محددات الكمية', dur: '3:45', id: '1GJS21_3XgvRzwoQqYIVBdTTrQJOm6nGR' },
-  { key: 'general_patterns', en: 'General Patterns', ar: 'أنماط متكررة', dur: '4:08', id: '1Q3vcdsSj8VQUvq06O67K37d_yxqpCU6y' }
+  { key: 'general_patterns', en: 'General Patterns', ar: 'أنماط متكررة', dur: '4:08', id: '1Q3vcdsSj8VQUvq06O67K37d_yxqpCU6y' },
+  { key: 'past_cont', en: 'Past Continuous', ar: 'الماضي المستمر', dur: '3:04', id: '1JgH3WtNGqvcooti3LwDs_4QdAaG1swM' },
+  { key: 'past_perfect', en: 'Past Perfect', ar: 'الماضي التام', dur: '2:57', id: '1T_Zz0MhpoIoXv3Z0YtVDPVLLkmp6jaQe' }
 ];
+
+function arabicDigits(n) {
+  const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return String(n).split('').map(ch => (ch >= '0' && ch <= '9') ? map[+ch] : ch).join('');
+}
 
 function renderAhmedVideos() {
   const grid = document.getElementById('ahmed-video-grid');
   if (!grid) return;
+  const counter = document.getElementById('avideos-count');
+  if (counter) counter.textContent = arabicDigits(AHMED_VIDEOS.length);
   grid.innerHTML = AHMED_VIDEOS.map((v, i) => `
     <button type="button" onclick="openAhmedVideo(${i})"
       class="text-left bg-white border border-slate-200 rounded-md p-3.5 flex flex-col gap-1.5 hover:border-brand-600 hover:shadow-sm transition">
