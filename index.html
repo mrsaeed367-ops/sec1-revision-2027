@@ -68,7 +68,7 @@ tailwind.config = {
     </div>
 
     <div class="border-t border-slate-100 pt-5 space-y-4">
-      <div class="flex gap-1 p-1 bg-slate-100 rounded-lg" role="tablist" dir="rtl" aria-label="نوع الدخول">
+      <div id="signin-role-tabs" class="flex gap-1 p-1 bg-slate-100 rounded-lg" role="tablist" dir="rtl" aria-label="نوع الدخول">
         <button id="role-student-btn" type="button" role="tab" onclick="setSigninRole('student')"
           class="flex-1 min-w-0 whitespace-nowrap py-2 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">طالب</button>
         <button id="role-teacher-btn" type="button" role="tab" onclick="setSigninRole('teacher')"
@@ -118,8 +118,8 @@ tailwind.config = {
 
       <div id="panel-name" class="hidden space-y-3">
         <div class="space-y-1">
-          <h2 class="ar text-sm font-semibold text-slate-900">اسم الطالب</h2>
-          <p class="ar text-xs text-slate-500">اكتب اسمك الحقيقي زي ما هو في المدرسة. ده مش اسم مستخدم — المستر بيشوف الاسم عشان يعرف مين فتح الكود.</p>
+          <h2 class="ar text-sm font-semibold text-slate-900">اكتب اسمك</h2>
+          <p class="ar text-xs text-slate-500">الاسم بيظهر للمستر مع الكود.</p>
         </div>
         <div>
           <input id="access-name-input" type="text" autocomplete="name" spellcheck="false" aria-label="اسم الطالب" placeholder="مثال: أحمد محمد علي"
@@ -1841,10 +1841,12 @@ async function handleAccessSubmit(e) {
 function openNameStep() {
   const form = document.getElementById('access-form');
   const modeRow = document.getElementById('login-mode-row');
+  const roleTabs = document.getElementById('signin-role-tabs');
   const namePanel = document.getElementById('panel-name');
   const intro = document.getElementById('signin-intro');
   if (form) form.classList.add('hidden');
   if (modeRow) modeRow.classList.add('hidden');
+  if (roleTabs) roleTabs.classList.add('hidden');
   if (intro) intro.classList.add('hidden');
   if (namePanel) namePanel.classList.remove('hidden');
   const err = document.getElementById('access-error');
@@ -1859,11 +1861,13 @@ function openNameStep() {
 function closeNameStep() {
   const form = document.getElementById('access-form');
   const modeRow = document.getElementById('login-mode-row');
+  const roleTabs = document.getElementById('signin-role-tabs');
   const namePanel = document.getElementById('panel-name');
   const intro = document.getElementById('signin-intro');
   if (namePanel) namePanel.classList.add('hidden');
   if (form) form.classList.remove('hidden');
   if (modeRow) modeRow.classList.remove('hidden');
+  if (roleTabs) roleTabs.classList.remove('hidden');
   if (intro) intro.classList.remove('hidden');
 }
 
