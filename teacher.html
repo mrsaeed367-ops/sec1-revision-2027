@@ -805,17 +805,25 @@ function clsRenderClasses() {
   const list = document.getElementById('cls-list');
   if (!list) return;
   if (!clsState.classes.length) { list.innerHTML = '<div style="font-size:13px;color:#64748B;">مفيش فصول لسه. اضغط «+ فصل جديد».</div>'; return; }
-  list.innerHTML = clsState.classes.map(function (c) {
+  let lastId = '';
+  try { lastId = localStorage.getItem('ae_last_class') || ''; } catch (e) {}
+  const lastCls = clsState.classes.filter(function (c) { return c.id === lastId && c.active; })[0];
+  const quick = lastCls
+    ? '<button type="button" onclick="clsQuickAtt(\'' + esc(lastCls.id) + '\')" style="text-align:right;padding:12px 16px;border-radius:10px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">حضور النهاردة · ' + esc(lastCls.name) + ' <span style="font-weight:600;opacity:.9;">(' + (lastCls.students || []).length + ' طالب)</span></button>'
+    : '';
+  list.innerHTML = quick + clsState.classes.map(function (c) {
     const on = clsState.current && clsState.current.id === c.id;
     return '<button type="button" onclick="clsOpen(\'' + esc(c.id) + '\')" style="text-align:right;padding:10px 14px;border-radius:10px;border:1px solid ' + (on ? '#1D4ED8' : '#CBD5E1') + ';background:' + (on ? '#1D4ED8' : '#fff') + ';color:' + (on ? '#fff' : '#0F172A') + ';font-size:13px;font-weight:700;cursor:pointer;">' +
       esc(c.name) + ' <span style="font-weight:600;opacity:.8;">· ' + (c.students || []).length + ' طالب</span>' + (c.active ? '' : ' <span style="opacity:.7;">(محذوف)</span>') + '</button>';
   }).join('');
 }
 
-function clsOpen(id, keepTab) {
+function clsOpen(id, keepTab, forceTab) {
   const c = clsState.classes.filter(function (x) { return x.id === id; })[0];
   if (!c) return;
   if (clsState.attDirty && !keepTab && !confirm('فيه تغييرات حضور مش متسجلة. تسيبها؟')) return;
+  try { localStorage.setItem('ae_last_class', c.id); } catch (e) {}
+  if (forceTab) clsState.tab = forceTab;
   clsState.current = c;
   clsState.attDirty = false;
   document.getElementById('cls-panel').style.display = '';
@@ -824,6 +832,14 @@ function clsOpen(id, keepTab) {
   if (!keepTab) clsTab(clsState.tab || 'rost'); else clsTab(clsState.tab || 'rost', true);
   clsRenderRoster();
   if ((clsState.tab || 'rost') === 'grd') clsRenderItems();
+}
+
+function clsQuickAtt(id) {
+  clsOpen(id, false, 'att');
+  setTimeout(function () {
+    const p = document.getElementById('cls-att-pane');
+    if (p) p.scrollIntoView({ block: 'start' });
+  }, 60);
 }
 
 function clsTab(tab, quiet) {
