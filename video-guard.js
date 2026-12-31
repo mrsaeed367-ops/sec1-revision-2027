@@ -9,7 +9,10 @@
     'since_for': 'bf0c0391c906.mp4',
     'conditionals': '2fc0b72e6442.mp4',
     'quantifiers': '61206a11649c.mp4',
-    'passive': '286503ec25ab.mp4'
+    'passive': '286503ec25ab.mp4',
+    'past_perfect': 'eed9de82d242.mp4',
+    'used_to': '9155881cadcf.mp4',
+    'past_cont': '93e69884d64c.mp4'
   };
 
   var blobCache = {};
