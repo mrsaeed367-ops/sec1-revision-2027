@@ -16,6 +16,7 @@
   var lastScrollSave = 0;
   var restoredOnce = false;
   var isRestoring = false;
+  var resetting = false;
   var sessionHasAnswers = false;
   var pillEl = null;
   var pillTextEl = null;
@@ -325,6 +326,7 @@
 
   function saveNow(showIndicator) {
     try {
+      if (resetting) return false;
       var code = getActiveCode();
       if (!code) return false;
       var payload = buildPayload(code);
@@ -517,6 +519,8 @@
       if (!code) return;
       var ok = window.confirm('هل تريد البدء من جديد؟ سيتم مسح إجاباتك المحفوظة على هذا الجهاز.');
       if (!ok) return;
+
+      resetting = true;
 
       if (debounceTimer) {
         clearTimeout(debounceTimer);
