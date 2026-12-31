@@ -2302,7 +2302,9 @@ async function initAccessGate() {
       activeCode = data.code || savedLabel;
       if (data.needsName) {
         let savedName = '';
-        try { savedName = localStorage.getItem(STORAGE_NAME_KEY) || ''; } catch (e6) {}
+        try {
+          savedName = (localStorage.getItem(STORAGE_NAME_CODE_KEY) === activeCode) ? (localStorage.getItem(STORAGE_NAME_KEY) || '') : '';
+        } catch (e6) {}
         if (savedName) {
           try {
             const sn = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: savedName }, 15000);
