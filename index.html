@@ -79,10 +79,10 @@ tailwind.config = {
       <div id="panel-student" class="space-y-4">
       <div id="signin-intro" class="space-y-1">
         <h2 class="text-sm font-semibold text-slate-900">Student Sign In</h2>
-        <p class="ar text-xs text-slate-500">ادخل بكود التفعيل، أو بالإيميل والباسورد. الحساب بيفتح على جهاز واحد بس في نفس الوقت.</p>
+        <p class="ar text-xs text-slate-500">ادخل بكود التفعيل اللي خدته من المستر. الحساب بيفتح على جهاز واحد بس في نفس الوقت.</p>
       </div>
 
-      <div id="login-mode-row" class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+      <div id="login-mode-row" class="hidden grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
         <button id="mode-code-btn" type="button" onclick="setLoginMode('code')"
           class="py-2 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">كود التفعيل</button>
         <button id="mode-pass-btn" type="button" onclick="setLoginMode('pass')"
@@ -200,13 +200,19 @@ tailwind.config = {
           <span id="active-code-badge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-medium"></span>
 
           <!-- Voice settings -->
-          <div class="hidden md:flex items-center border border-slate-200 rounded-md overflow-hidden bg-slate-50">
+          <div class="hidden md:flex items-center gap-1.5">
+            <span class="ar text-[11px] font-semibold text-slate-500">الصوت</span>
+            <div class="flex items-center border border-slate-200 rounded-md overflow-hidden bg-slate-50">
             <button id="acc-uk" onclick="setAccent('en-GB')" class="px-2 py-1 font-semibold bg-white text-slate-900">UK</button>
             <button id="acc-us" onclick="setAccent('en-US')" class="px-2 py-1 font-medium text-slate-500 hover:text-slate-900">US</button>
+            </div>
           </div>
-          <div class="hidden md:flex items-center border border-slate-200 rounded-md overflow-hidden bg-slate-50">
+          <div class="hidden md:flex items-center gap-1.5">
+            <span class="ar text-[11px] font-semibold text-slate-500">السرعة</span>
+            <div class="flex items-center border border-slate-200 rounded-md overflow-hidden bg-slate-50">
             <button id="spd-1" onclick="setSpeed(1.0)" class="px-2 py-1 font-semibold bg-white text-slate-900">1x</button>
             <button id="spd-075" onclick="setSpeed(0.75)" class="px-2 py-1 font-medium text-slate-500 hover:text-slate-900">0.75x</button>
+            </div>
           </div>
 
           <div class="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-slate-700 font-semibold">
@@ -304,7 +310,7 @@ tailwind.config = {
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <h1 class="text-xl font-bold text-slate-900">Vocabulary Practice</h1>
-          <p class="ar text-xs text-slate-500 mt-0.5">100 سؤال اختيار من متعدد مع التصحيح الفوري والشرح بالعربي والنطق.</p>
+          <p id="vocab-count-line" class="ar text-xs text-slate-500 mt-0.5">أسئلة اختيار من متعدد مع التصحيح الفوري والشرح بالعربي والنطق.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <input id="vocab-search" oninput="renderVocab()" type="text" placeholder="Search questions..." class="text-xs px-3 py-1.5 rounded-md border border-slate-300 bg-white focus:outline-none focus:border-brand-600 w-44" />
@@ -323,7 +329,7 @@ tailwind.config = {
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <h1 class="text-xl font-bold text-slate-900">Grammar &amp; Rule Explanations</h1>
-          <p class="ar text-xs text-slate-500 mt-0.5">50 سؤال قواعد مع ملخص القاعدة بالإنجليزية والعربية وفيديو شرح مختصر لكل قاعدة.</p>
+          <p id="grammar-count-line" class="ar text-xs text-slate-500 mt-0.5">أسئلة قواعد مع ملخص القاعدة بالإنجليزية والعربية وفيديو شرح مختصر لكل قاعدة.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="grammar-topic-filter" onchange="renderGrammar()" class="text-xs px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-800 font-medium">
@@ -342,7 +348,7 @@ tailwind.config = {
         <button onclick="toggleVideoLibrary()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
           <div class="flex items-center gap-2.5">
             <svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span class="text-sm font-semibold text-slate-900">Grammar Reference &amp; Video Lessons <span id="vlib-rule-count">(13 Rules)</span></span>
+            <span class="text-sm font-semibold text-slate-900">Grammar Reference &amp; Video Lessons <span id="vlib-rule-count">(Rules)</span></span>
           </div>
           <span id="vlib-chevron" class="text-xs font-medium text-slate-500">Show</span>
         </button>
@@ -962,9 +968,17 @@ function initGrammarFilters() {
     opt.textContent = (TOPIC_LABELS[t] || t) + ' (' + extra[t] + ')';
     sel.appendChild(opt);
   });
+  const vc = document.getElementById('vocab-count-line');
+  if (vc) vc.textContent = DATA.vocab.length + ' سؤال اختيار من متعدد مع التصحيح الفوري والشرح بالعربي والنطق.';
+  const gc = document.getElementById('grammar-count-line');
+  if (gc) gc.textContent = DATA.grammar.length + ' سؤال قواعد مع ملخص القاعدة بالإنجليزية والعربية وفيديو شرح مختصر لكل قاعدة.';
   const lib = document.getElementById('video-library');
   const rc = document.getElementById('vlib-rule-count');
-  if (rc) rc.textContent = '(' + Object.values(DATA.videos).filter(v => v.url).length + ' Rules)';
+  if (rc) {
+    const totalRules = Object.keys(DATA.videos).length;
+    const withVideo = Object.values(DATA.videos).filter(v => v.url).length;
+    rc.textContent = '(' + totalRules + ' Rules \u00b7 ' + withVideo + ' Videos)';
+  }
   lib.innerHTML = Object.entries(DATA.videos).filter(([_, v]) => v.url).map(([k, v]) => `
     <div class="bg-white border border-slate-200 rounded-md p-3.5 flex flex-col justify-between gap-2.5">
       <div class="space-y-1.5">
