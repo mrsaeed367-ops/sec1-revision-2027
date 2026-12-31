@@ -1122,7 +1122,7 @@ function openAhmedVideo(i) {
   if (body && body.classList.contains('hidden')) toggleAhmedVideos();
   if (title) title.textContent = v.en + ' — ' + v.ar;
   const vid = document.getElementById('avp-video');
-  if (v.file) {
+  if (v.file && window.VideoGuard && VideoGuard.has(v.key)) {
     if (frame) { frame.src = ''; frame.classList.add('hidden'); }
     if (open) { open.href = '#'; open.classList.add('hidden'); }
     if (statusEl) { statusEl.textContent = ''; statusEl.classList.remove('hidden'); }
@@ -3470,7 +3470,7 @@ function v2render(){
 <script src="review-mode.js?v=1"></script>
 <script src="exam-variants.js?v=1"></script>
 <script src="since-for-card.js?v=1"></script>
-<script src="video-guard.js?v=2"></script>
+<script src="video-guard.js?v=3"></script>
 <script>VideoGuard.mount();</script>
 </body>
 </html>
