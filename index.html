@@ -286,6 +286,11 @@ tailwind.config = {
           <span id="ov-class-name" class="text-[11px] font-semibold px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600"></span>
         </div>
         <div id="ov-att" class="ar text-[11px] text-slate-600"></div>
+        <div id="ov-att-history" class="hidden space-y-1">
+          <div class="text-[11px] font-semibold text-slate-700 pt-1">حضوري يوم بيوم</div>
+          <div id="ov-att-rows" class="space-y-1"></div>
+          <button type="button" id="ov-att-more" onclick="showMoreAttendance()" class="hidden text-[11px] font-semibold text-brand-600 pt-1">شوف أكتر</button>
+        </div>
         <div id="ov-grades" class="space-y-1"></div>
       </div>
       <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
@@ -2674,6 +2679,9 @@ async function submitAsk() {
 
 
 /* ---------------- my class, attendance and grades ---------------- */
+let attRows = [];
+let attShown = 7;
+
 async function loadMyClass() {
   if (!activeCode || !activeToken) return;
   try {
@@ -2694,6 +2702,9 @@ async function loadMyClass() {
         ? ('الحضور: <b>' + pct + '%</b> من ' + arabicDigits(recorded) + ' يوم مسجّل · حاضر ' + arabicDigits(c.present || 0) + ' · متأخر ' + arabicDigits(c.late || 0) + ' · غايب ' + arabicDigits(c.absent || 0))
         : 'لسه مفيش حضور متسجل.';
     }
+    attRows = (data.attendance || []).filter(function (r) { return r && r.date && r.status; });
+    attShown = 7;
+    renderAttendanceHistory();
     const g = document.getElementById('ov-grades');
     if (g) {
       const list = data.grades || [];
@@ -2706,6 +2717,40 @@ async function loadMyClass() {
         : '';
     }
   } catch (e) {}
+}
+
+/* Attendance, day by day, newest first. Starts with the last week and grows on tap. */
+function formatAttDate(d) {
+  const p = String(d || '').split('-');
+  if (p.length !== 3) return String(d || '');
+  const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const mi = parseInt(p[1], 10) - 1;
+  const day = parseInt(p[2], 10);
+  if (!(mi >= 0 && mi < 12) || !day) return String(d || '');
+  return day + ' ' + months[mi];
+}
+
+function renderAttendanceHistory() {
+  const box = document.getElementById('ov-att-history');
+  const rows = document.getElementById('ov-att-rows');
+  const more = document.getElementById('ov-att-more');
+  if (!box || !rows) return;
+  if (!attRows.length) { box.classList.add('hidden'); if (more) more.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const label = { present: 'حاضر', absent: 'غايب', late: 'متأخر', excused: 'بعذر' };
+  const color = { present: '#16A34A', absent: '#DC2626', late: '#D97706', excused: '#64748B' };
+  rows.innerHTML = attRows.slice(0, attShown).map(function (r) {
+    const st = String(r.status || '').toLowerCase();
+    return '<div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 border-t border-slate-100 pt-1">' +
+      '<span>' + arabicDigits(formatAttDate(r.date)) + '</span>' +
+      '<span class="font-semibold" style="color:' + (color[st] || '#64748B') + '">' + (label[st] || escapeHtml(st)) + '</span></div>';
+  }).join('');
+  if (more) more.classList.toggle('hidden', attRows.length <= attShown);
+}
+
+function showMoreAttendance() {
+  attShown += 14;
+  renderAttendanceHistory();
 }
 
 initAccessGate();
