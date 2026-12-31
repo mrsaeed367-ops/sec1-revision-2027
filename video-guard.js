@@ -2,6 +2,7 @@
   'use strict';
 
   var VIDEO_BASE = 'v/';
+  var MAX_BLOB_BYTES = 40 * 1024 * 1024;
   var FILE_MAP = {
     'present_perfect': '423d08937103.mp4',
     'future_forms': '0500e770ee04.mp4',
@@ -78,12 +79,13 @@
     activeUrls.push(url);
   }
 
-  function fallbackPlainUrl(key, url, videoEl, statusEl) {
-    revokePreviousUrl(videoEl);
-    videoEl.src = url;
+  function setPosterIfMissing(key, videoEl) {
     if (!videoEl.poster) {
       videoEl.setAttribute('poster', 'posters/' + key + '_720p.jpg');
     }
+  }
+
+  function startPlayback(videoEl, statusEl) {
     lock(videoEl);
     setStatus(statusEl, 'Video loaded');
     scheduleClear(statusEl, 2000);
@@ -94,25 +96,141 @@
     }
   }
 
+  function streamPlainUrl(key, url, videoEl, statusEl) {
+    revokePreviousUrl(videoEl);
+    videoEl.src = url;
+    setPosterIfMissing(key, videoEl);
+    startPlayback(videoEl, statusEl);
+  }
+
   function applyBlob(key, blob, videoEl, statusEl) {
     var objectUrl;
     if (!window.URL || typeof window.URL.createObjectURL !== 'function') {
-      fallbackPlainUrl(key, VIDEO_BASE + FILE_MAP[key], videoEl, statusEl);
+      setStatus(statusEl, 'Video could not load. Check your connection and try again.');
       return;
     }
     objectUrl = window.URL.createObjectURL(blob);
     trackObjectUrl(videoEl, objectUrl);
     videoEl.src = objectUrl;
-    if (!videoEl.poster) {
-      videoEl.setAttribute('poster', 'posters/' + key + '_720p.jpg');
+    setPosterIfMissing(key, videoEl);
+    startPlayback(videoEl, statusEl);
+  }
+
+  function parseContentLength(xhr) {
+    var header;
+    var parsed;
+    if (!xhr || typeof xhr.getResponseHeader !== 'function') return -1;
+    try {
+      header = xhr.getResponseHeader('Content-Length');
+    } catch (e) {
+      return -1;
     }
-    lock(videoEl);
-    setStatus(statusEl, 'Video loaded');
-    scheduleClear(statusEl, 2000);
-    if (typeof videoEl.play === 'function') {
-      try {
-        videoEl.play();
-      } catch (e) {}
+    if (!header) return -1;
+    parsed = parseInt(header, 10);
+    if (isNaN(parsed) || parsed < 0) return -1;
+    return parsed;
+  }
+
+  function fetchWithRetry(key, url, videoEl, statusEl, attempt) {
+    var xhr;
+    var abortedForStream = false;
+
+    if (typeof window.XMLHttpRequest === 'undefined') {
+      setStatus(statusEl, 'Video could not load. Check your connection and try again.');
+      return;
+    }
+
+    xhr = new window.XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.responseType = 'blob';
+
+    setStatus(statusEl, attempt > 0 ? 'Retrying...' : 'Loading...');
+
+    xhr.onreadystatechange = function () {
+      var contentLength;
+      if (abortedForStream) return;
+      if (xhr.readyState >= 2) {
+        contentLength = parseContentLength(xhr);
+        if (contentLength > MAX_BLOB_BYTES) {
+          abortedForStream = true;
+          try {
+            xhr.abort();
+          } catch (e) {}
+          streamPlainUrl(key, url, videoEl, statusEl);
+        }
+      }
+    };
+
+    xhr.onprogress = function (ev) {
+      var percent;
+      if (abortedForStream) return;
+      if (ev && ev.lengthComputable && ev.total > 0) {
+        if (ev.total > MAX_BLOB_BYTES) {
+          abortedForStream = true;
+          try {
+            xhr.abort();
+          } catch (e) {}
+          streamPlainUrl(key, url, videoEl, statusEl);
+          return;
+        }
+        percent = Math.round((ev.loaded / ev.total) * 100);
+        if (percent < 0) percent = 0;
+        if (percent > 100) percent = 100;
+        setStatus(statusEl, 'Loading ' + percent + '%');
+      } else {
+        setStatus(statusEl, 'Loading...');
+      }
+    };
+
+    xhr.onload = function () {
+      var contentLength;
+      if (abortedForStream) return;
+      contentLength = parseContentLength(xhr);
+      if (contentLength > MAX_BLOB_BYTES) {
+        streamPlainUrl(key, url, videoEl, statusEl);
+        return;
+      }
+      if ((xhr.status === 200 || xhr.status === 0) && xhr.response) {
+        if (xhr.response.size && xhr.response.size > MAX_BLOB_BYTES) {
+          streamPlainUrl(key, url, videoEl, statusEl);
+          return;
+        }
+        blobCache[key] = xhr.response;
+        pruneCache(key);
+        applyBlob(key, xhr.response, videoEl, statusEl);
+      } else if (attempt < 1) {
+        fetchWithRetry(key, url, videoEl, statusEl, attempt + 1);
+      } else {
+        setStatus(statusEl, 'Video could not load. Check your connection and try again.');
+      }
+    };
+
+    xhr.onerror = function () {
+      if (abortedForStream) return;
+      if (attempt < 1) {
+        fetchWithRetry(key, url, videoEl, statusEl, attempt + 1);
+      } else {
+        setStatus(statusEl, 'Video could not load. Check your connection and try again.');
+      }
+    };
+
+    xhr.onabort = function () {
+      if (abortedForStream) return;
+      if (attempt < 1) {
+        fetchWithRetry(key, url, videoEl, statusEl, attempt + 1);
+      } else {
+        setStatus(statusEl, 'Video could not load. Check your connection and try again.');
+      }
+    };
+
+    try {
+      xhr.send();
+    } catch (e) {
+      if (attempt < 1) {
+        fetchWithRetry(key, url, videoEl, statusEl, attempt + 1);
+      } else {
+        setStatus(statusEl, 'Video could not load. Check your connection and try again.');
+      }
     }
   }
 
@@ -130,7 +248,6 @@
   function play(key, videoEl, statusEl) {
     var fileName;
     var url;
-    var xhr;
 
     if (!videoEl) return;
     fileName = FILE_MAP[key];
@@ -146,52 +263,7 @@
       return;
     }
 
-    if (typeof window.XMLHttpRequest === 'undefined') {
-      fallbackPlainUrl(key, url, videoEl, statusEl);
-      return;
-    }
-
-    xhr = new window.XMLHttpRequest();
-    xhr.open('GET', url, true);
-    xhr.responseType = 'blob';
-
-    setStatus(statusEl, 'Loading...');
-
-    xhr.onprogress = function (ev) {
-      var percent;
-      if (ev && ev.lengthComputable && ev.total > 0) {
-        percent = Math.round((ev.loaded / ev.total) * 100);
-        if (percent < 0) percent = 0;
-        if (percent > 100) percent = 100;
-        setStatus(statusEl, 'Loading ' + percent + '%');
-      } else {
-        setStatus(statusEl, 'Loading...');
-      }
-    };
-
-    xhr.onload = function () {
-      if ((xhr.status === 200 || xhr.status === 0) && xhr.response) {
-        blobCache[key] = xhr.response;
-        pruneCache(key);
-        applyBlob(key, xhr.response, videoEl, statusEl);
-      } else {
-        fallbackPlainUrl(key, url, videoEl, statusEl);
-      }
-    };
-
-    xhr.onerror = function () {
-      fallbackPlainUrl(key, url, videoEl, statusEl);
-    };
-
-    xhr.onabort = function () {
-      fallbackPlainUrl(key, url, videoEl, statusEl);
-    };
-
-    try {
-      xhr.send();
-    } catch (e) {
-      fallbackPlainUrl(key, url, videoEl, statusEl);
-    }
+    fetchWithRetry(key, url, videoEl, statusEl, 0);
   }
 
   function lock(videoEl) {
