@@ -40,6 +40,77 @@
     return STORAGE_PREFIX + code;
   }
 
+  function makeEmptyAnswers() {
+    return {
+      vocab: {},
+      grammar: {},
+      exam_r: {},
+      exam_p2: {},
+      poem1: {},
+      poem2: {},
+      poem_rhyme: {}
+    };
+  }
+
+  function hasAnyOtherProgressKey(currentCode) {
+    try {
+      var currentKey = getStorageKey(currentCode);
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(STORAGE_PREFIX) === 0 && k !== currentKey) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function clearRewriteDomAndFeedback() {
+    try {
+      var list = document.getElementById('rewrite-list');
+      if (!list) return;
+      var cards = list.querySelectorAll('div.bg-white');
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var input = card.querySelector('input[type="text"]');
+        if (input) {
+          input.value = '';
+          if (input.dataset) delete input.dataset.psChecked;
+        }
+        var children = card.children || [];
+        for (var j = 0; j < children.length; j++) {
+          var ch = children[j];
+          if (ch === input) continue;
+          if (ch.tagName === 'BUTTON' && (ch.textContent || '').trim() === 'Answer') continue;
+          if (ch.dataset && ch.dataset.checked) delete ch.dataset.checked;
+          if (/feedback|result|msg/i.test(ch.id || '') || /feedback|result|correct|wrong|green|red/i.test(ch.className || '')) {
+            ch.textContent = '';
+            ch.className = ch.className.replace(/\b(bg|text|border)-(green|emerald|red|rose)-\S+/g, '').trim();
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function rerenderCurrentTab() {
+    var currentTab = (typeof state === 'object' && state && state.tab) || 'overview';
+    var renderMap = {
+      overview: typeof renderOverview === 'function' ? renderOverview : null,
+      vocab: typeof renderVocab === 'function' ? renderVocab : null,
+      grammar: typeof renderGrammar === 'function' ? renderGrammar : null,
+      rewrite: typeof renderRewrite === 'function' ? renderRewrite : null,
+      hamlet: typeof renderHamlet === 'function' ? renderHamlet : null,
+      poetry: typeof renderPoetry === 'function' ? renderPoetry : null,
+      exam: typeof renderExam === 'function' ? renderExam : null
+    };
+    if (renderMap[currentTab]) {
+      safeCall(renderMap[currentTab]);
+    }
+    if (typeof updateGlobalScore === 'function') {
+      safeCall(updateGlobalScore);
+    }
+  }
+
   function hasAnyAnswers(answersObj) {
     if (!answersObj || typeof answersObj !== 'object') return false;
     var secs = Object.keys(answersObj);
@@ -349,7 +420,34 @@
   function restoreForCode(code) {
     if (restoredOnce) return false;
     var saved = loadPayload(code);
-    if (!saved) return false;
+    if (!saved) {
+      restoredOnce = true;
+      isRestoring = true;
+      try {
+        if (hasAnyOtherProgressKey(code)) {
+          if (typeof state === 'object' && state) {
+            state.answers = makeEmptyAnswers();
+            state.done = {};
+            state.rewriteOpen = {};
+            syncGlobalStateKey(state.answers, state.done);
+          }
+          clearRewriteDomAndFeedback();
+          rerenderCurrentTab();
+          showPill('جاهز للبدء', PILL_HIDE_MS);
+        } else {
+          if (typeof state === 'object' && state) {
+            state.answers = clonePlain(state.answers || {}, {});
+            state.done = clonePlain(state.done || {}, {});
+          }
+          saveNow(false);
+        }
+      } finally {
+        setTimeout(function () {
+          isRestoring = false;
+        }, 120);
+      }
+      return true;
+    }
 
     restoredOnce = true;
     isRestoring = true;
@@ -432,62 +530,14 @@
       sessionHasAnswers = false;
 
       if (typeof state === 'object' && state) {
-        state.answers = {
-          vocab: {},
-          grammar: {},
-          exam_r: {},
-          exam_p2: {},
-          poem1: {},
-          poem2: {},
-          poem_rhyme: {}
-        };
+        state.answers = makeEmptyAnswers();
         state.done = {};
         state.rewriteOpen = {};
         syncGlobalStateKey(state.answers, state.done);
       }
 
-      try {
-        var list = document.getElementById('rewrite-list');
-        if (list) {
-          var cards = list.querySelectorAll('div.bg-white');
-          for (var i = 0; i < cards.length; i++) {
-            var card = cards[i];
-            var input = card.querySelector('input[type="text"]');
-            if (input) {
-              input.value = '';
-              if (input.dataset) delete input.dataset.psChecked;
-            }
-            var children = card.children || [];
-            for (var j = 0; j < children.length; j++) {
-              var ch = children[j];
-              if (ch === input) continue;
-              if (ch.tagName === 'BUTTON' && (ch.textContent || '').trim() === 'Answer') continue;
-              if (ch.dataset && ch.dataset.checked) delete ch.dataset.checked;
-              if (/feedback|result|msg/i.test(ch.id || '') || /feedback|result|correct|wrong|green|red/i.test(ch.className || '')) {
-                ch.textContent = '';
-                ch.className = ch.className.replace(/\b(bg|text|border)-(green|emerald|red|rose)-\S+/g, '').trim();
-              }
-            }
-          }
-        }
-      } catch (_) {}
-
-      var currentTab = (typeof state === 'object' && state && state.tab) || 'overview';
-      var renderMap = {
-        overview: typeof renderOverview === 'function' ? renderOverview : null,
-        vocab: typeof renderVocab === 'function' ? renderVocab : null,
-        grammar: typeof renderGrammar === 'function' ? renderGrammar : null,
-        rewrite: typeof renderRewrite === 'function' ? renderRewrite : null,
-        hamlet: typeof renderHamlet === 'function' ? renderHamlet : null,
-        poetry: typeof renderPoetry === 'function' ? renderPoetry : null,
-        exam: typeof renderExam === 'function' ? renderExam : null
-      };
-      if (renderMap[currentTab]) {
-        safeCall(renderMap[currentTab]);
-      }
-      if (typeof updateGlobalScore === 'function') {
-        safeCall(updateGlobalScore);
-      }
+      clearRewriteDomAndFeedback();
+      rerenderCurrentTab();
 
       hidePill();
     } catch (_) {}
