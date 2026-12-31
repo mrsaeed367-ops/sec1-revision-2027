@@ -2684,9 +2684,18 @@ let attShown = 7;
 
 async function loadMyClass() {
   if (!activeCode || !activeToken) return;
+  let data = null;
+  for (let attempt = 0; attempt < 2 && !data; attempt++) {
+    try {
+      const r = await callApi({ action: 'my_class', code: activeCode, token: activeToken }, 20000);
+      if (r && r.ok) data = r;
+      else if (r && r.signedOut) return;
+    } catch (e) {}
+    /* the first call after a fresh sign-in can hit a cold server: try once more */
+    if (!data && attempt === 0) await new Promise(function (res) { setTimeout(res, 1500); });
+  }
+  if (!data) return;
   try {
-    const data = await callApi({ action: 'my_class', code: activeCode, token: activeToken }, 20000);
-    if (!data || !data.ok) return;
     const card = document.getElementById('ov-class-card');
     if (!card) return;
     if (!data.classes || !data.classes.length) { card.classList.add('hidden'); return; }
