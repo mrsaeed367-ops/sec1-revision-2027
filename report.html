@@ -147,7 +147,7 @@ function render(r) {
     if (g.percent != null) {
       html += '<div class="grid" style="margin-bottom:10px;">' +
         '<div class="kpi"><div class="k">النسبة من مجموع الدرجات</div><div class="v">' + ar(g.percent) + '<small>%</small></div></div>' +
-        '<div class="kpi"><div class="k">المجموع</div><div class="v">' + ar(g.total) + '<small> / ' + ar(g.max) + '</small></div></div>' +
+        '<div class="kpi"><div class="k">المجموع</div><div class="v">' + ar(g.total) + ' <small>من ' + ar(g.max) + '</small></div></div>' +
         '</div>';
     }
     html += '<table><thead><tr><th>الدرجة</th><th>من</th><th>النوع</th></tr></thead><tbody>' +
