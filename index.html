@@ -1829,7 +1829,7 @@ function unlockApp(label, studentName) {
     badge.classList.remove('hidden');
   }
   startProgressTracking(activeToken);
-  try { renderOverview(); updateProgressUI(); switchTab(state.tab || 'overview'); loadMyClass(); } catch (e) {}
+  try { renderOverview(); updateProgressUI(); switchTab(state.tab || 'overview'); loadMyClass(); loadBoard(true); } catch (e) {}
   requestAnimationFrame(updateTabScrollHint);
   loadServerQuestions();
 }
@@ -2890,7 +2890,8 @@ function lbNum(n) { return arabicDigits(n == null ? 0 : n); }
 function lbMins(m) { return lbNum(m || 0) + ' دقيقة'; }
 
 async function loadBoard(force) {
-  if (!activeCode || !activeToken) return;
+  /* the board is public: it loads for anyone who opens the tab, signed in or not.
+     Only the "my standing" card needs a session, and the server decides that. */
   if (lbBusy) return;
   if (!force && lbData && (Date.now() - lbFetchedAt) < 15000) return;
   lbBusy = true;
@@ -2901,7 +2902,7 @@ async function loadBoard(force) {
   try {
     const d = await callApi({ action: 'leaderboard', code: activeCode, token: activeToken }, 20000);
     if (d && d.ok) { lbData = d; lbFetchedAt = Date.now(); }
-    else if (d && d.signedOut) { forceSignOut(d.message); return; }
+    else if (d && d.signedOut && activeCode) { forceSignOut(d.message); return; }
     else { lbErr = (d && d.message) || 'مش قادر أجيب الترتيب دلوقتي. جرّب تاني.'; }
   } catch (e) {
     lbErr = 'تعذر الاتصال بالسيرفر. جرّب تحديث تاني.';
