@@ -15,6 +15,10 @@
   var observer = null;
   var wrapped = false;
 
+  // Per-item in-memory state keyed by item.id:
+  // { draft: string, lastChecked: { ok: boolean, value: string } | null }
+  var itemStateById = Object.create(null);
+
   // Contraction <-> full form pairs (both directions accepted)
   var CONTRACTION_PAIRS = [
     ["i'm", 'i am'],
@@ -79,6 +83,14 @@
       "she bought many cups of juice yesterday"
     ]
   };
+
+  function getItemState(itemId) {
+    var key = String(itemId);
+    if (!itemStateById[key]) {
+      itemStateById[key] = { draft: '', lastChecked: null };
+    }
+    return itemStateById[key];
+  }
 
   function unifyQuotes(str) {
     return String(str || '')
@@ -265,6 +277,8 @@
     if (!card || !item || card.hasAttribute(ATTACHED_ATTR)) return;
     card.setAttribute(ATTACHED_ATTR, '1');
 
+    var state = getItemState(item.id);
+
     var wrap = document.createElement('div');
     wrap.className = 'rp-box mt-3 pt-3 border-t border-slate-100';
 
@@ -285,6 +299,7 @@
     input.setAttribute('aria-label', 'Type your rewritten sentence');
     input.placeholder = 'Type your rewrite here...';
     input.className = 'w-full flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition';
+    input.value = state.draft;
 
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -296,8 +311,24 @@
     feedback.setAttribute('role', 'status');
     feedback.setAttribute('aria-live', 'polite');
 
+    function applyCheckedState(ok, val) {
+      input.classList.remove('border-amber-400', 'border-emerald-500', 'border-red-500', 'border-slate-300');
+      input.classList.add(ok ? 'border-emerald-500' : 'border-red-500');
+      renderFeedback(feedback, ok, val, item);
+    }
+
+    // Restore last checked state on re-render if present
+    if (state.lastChecked) {
+      applyCheckedState(state.lastChecked.ok, state.lastChecked.value);
+    }
+
+    input.addEventListener('input', function () {
+      state.draft = input.value;
+    });
+
     function runCheck() {
       var val = input.value.trim();
+      state.draft = input.value;
       if (!val) {
         input.focus();
         input.classList.remove('border-emerald-500', 'border-red-500');
@@ -308,9 +339,8 @@
       }
 
       var ok = isCorrectAnswer(val, item.answer, item.id);
-      input.classList.remove('border-amber-400', 'border-emerald-500', 'border-red-500', 'border-slate-300');
-      input.classList.add(ok ? 'border-emerald-500' : 'border-red-500');
-      renderFeedback(feedback, ok, val, item);
+      state.lastChecked = { ok: ok, value: val };
+      applyCheckedState(ok, val);
     }
 
     btn.addEventListener('click', runCheck);
