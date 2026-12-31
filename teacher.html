@@ -390,7 +390,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
           <button type="button" onclick="clsAddTemplate()" style="padding:8px 12px;border-radius:8px;border:1px solid #1D4ED8;background:#fff;color:#1D4ED8;font-size:12px;font-weight:700;cursor:pointer;">قالب الشيت (٦ أعمدة / ٧٠)</button>
           <button type="button" onclick="clsNewItem()" style="padding:8px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ واجب / امتحان</button>
-          <button type="button" onclick="clsExportCsv()" style="padding:8px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">تصدير CSV</button>
+          <button type="button" id="cls-export-btn" onclick="clsExportXlsx()" style="padding:8px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">تصدير Excel</button>
         </div>
         <div id="cls-items" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;"></div>
         <div id="cls-grade-grid" style="font-size:13px;">اختار عنصر من فوق عشان تدخل الدرجات.</div>
@@ -933,12 +933,20 @@ async function clsLoadAttendance() {
   if (!clsState.current) return;
   const date = document.getElementById('cls-att-date').value;
   const list = document.getElementById('cls-att-list');
+  /* switching the date fast must never let the previous day's marks land on screen:
+     every load carries a sequence number and the date it was asked for, and a
+     response that is no longer the newest (or whose date has changed) is dropped. */
+  const seq = (clsState.attSeq = (clsState.attSeq || 0) + 1);
+  const stale = function () {
+    return seq !== clsState.attSeq || document.getElementById('cls-att-date').value !== date;
+  };
   list.textContent = 'جاري التحميل…';
   clsState.attDirty = false;
   document.getElementById('cls-att-bar').style.display = 'none';
   document.getElementById('cls-att-done').style.display = 'none';
   try {
     const data = await clsApi({ action: 'class_op', op: 'attendance_get', classId: clsState.current.id, date: date });
+    if (stale()) return;
     if (!data || !data.ok) { list.textContent = (data && data.message) || 'مش قادر أجيب الحضور.'; return; }
     clsState.att = {};
     (data.roster || []).forEach(function (s) {
@@ -949,7 +957,7 @@ async function clsLoadAttendance() {
     document.getElementById('cls-att-note').textContent = recorded ? ('اليوم ده متسجل بالفعل (' + recorded + ' طالب)') : 'اليوم ده لسه مش متسجل';
     clsRenderAttendance();
     clsRenderAbsentWatch(data.stats, data.recordedDays);
-  } catch (e) { list.textContent = 'تعذر الاتصال.'; }
+  } catch (e) { if (!stale()) list.textContent = 'تعذر الاتصال.'; }
 }
 
 function clsRenderAttendance() {
@@ -1088,17 +1096,33 @@ async function clsSaveGrades() {
   else alert((data && data.message) || 'مش قادر أحفظ الدرجات.');
 }
 
-function clsExportCsv() {
+/* Real Excel workbook built on the server (Office Open XML), so Arabic names
+   and the score columns open correctly in Excel with no import step. */
+async function clsExportXlsx() {
   if (!clsState.current) return;
-  const items = (clsState.items || []).filter(function (i) { return i.classId === clsState.current.id; });
-  const students = clsState.current.students || [];
-  let csv = 'Student,Code' + items.map(function (i) { return ',' + i.name.replace(/,/g, ' ') + ' /' + i.max; }).join('') + '\n';
-  students.forEach(function (s) { csv += '"' + (s.name || '') + '",' + s.code + items.map(function () { return ','; }).join('') + '\n'; });
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'grades-' + (clsState.current.name || 'class') + '.csv';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  const btn = document.getElementById('cls-export-btn');
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري التجهيز…'; }
+  try {
+    const data = await clsApi({ action: 'class_op', op: 'grades_xlsx', classId: clsState.current.id });
+    if (!data || !data.ok || !data.base64) {
+      alert((data && data.message) || 'مش قادر أجهّز ملف Excel دلوقتي. جرّب تاني.');
+      return;
+    }
+    const bin = atob(data.base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = data.filename || ('grades-' + (clsState.current.name || 'class') + '.xlsx');
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  } catch (e) {
+    alert('تعذر الاتصال. جرّب تاني.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = old || 'تصدير Excel'; }
+  }
 }
 
 function clsRenderAbsentWatch(stats, recordedDays) {
