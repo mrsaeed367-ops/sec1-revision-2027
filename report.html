@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="referrer" content="no-referrer" />
+<title>تقرير الطالب — مستر أحمد إمام</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#F8FAFC;color:#0F172A;font-family:'Cairo',system-ui,sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 14px 40px}
+  .brand{display:flex;align-items:center;gap:12px;padding:14px 0 18px}
+  .brand img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #E2E8F0}
+  .brand h1{font-size:18px;margin:0;font-weight:800}
+  .brand p{margin:0;font-size:12px;color:#64748B}
+  .card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 12px;font-weight:800;color:#0F172A;display:flex;align-items:center;gap:8px}
+  .card h2 span.dot{width:8px;height:8px;border-radius:50%;background:#1D4ED8;display:inline-block}
+  .student{background:#1D4ED8;color:#fff;border:none}
+  .student .name{font-size:22px;font-weight:800;margin:0}
+  .student .meta{font-size:12px;opacity:.9;margin-top:4px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px}
+  .kpi .k{font-size:11px;color:#64748B;font-weight:600}
+  .kpi .v{font-size:18px;font-weight:800;margin-top:2px}
+  .kpi .v small{font-size:11px;font-weight:600;color:#64748B}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #F1F5F9}
+  th{font-size:11px;color:#64748B;font-weight:700}
+  .empty{font-size:13px;color:#64748B;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:10px;padding:14px;text-align:center}
+  .bar{height:8px;background:#E2E8F0;border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#1D4ED8;border-radius:99px}
+  .bar.low i{background:#DC2626}
+  .bar.mid i{background:#D97706}
+  .topic{margin-bottom:10px}
+  .topic .top{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px}
+  .topic .top span:last-child{color:#475569;font-weight:600}
+  .note{background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:14px;font-size:14px;color:#78350F;white-space:pre-wrap}
+  .note .who{font-size:11px;color:#92400E;font-weight:700;margin-top:10px}
+  .foot{font-size:11px;color:#64748B;text-align:center;margin-top:18px;line-height:1.9}
+  .err{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:12px;padding:16px;font-size:14px;text-align:center}
+  .spin{text-align:center;color:#64748B;font-size:13px;padding:40px 0}
+  @media(max-width:420px){.grid{grid-template-columns:1fr}.student .name{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <img src="logo.png" alt="" onerror="this.style.display='none'" />
+    <div>
+      <h1>مستر أحمد إمام</h1>
+      <p>تقرير ولي الأمر · الصف الأول الثانوي</p>
+    </div>
+  </div>
+  <div id="app"><div class="spin">جاري تحميل التقرير…</div></div>
+  <div class="foot">
+    التقرير ده بيتم تحديثه من بيانات الموقع. لو فيه حاجة مش واضحة، كلّم مستر أحمد إمام على 01125503155.<br />
+    الرابط ده خاص بولي أمر الطالب، من فضلك متبعتوش لحد تاني.
+  </div>
+</div>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwsX_c8v9avn_6WhrMnjVULjmh1jKu4l07TqieIubZ5iDYDt2QeUjJ68dmVDQtXdvsVdA/exec";
+const TOPIC_AR = {
+  vocab: 'المفردات', grammar: 'قواعد عامة', conditionals: 'الجمل الشرطية', passive: 'المبني للمجهول',
+  wish: 'التمني', gerunds: 'أسماء الفعل', gerunds_inf: 'أسماء الفعل والمصدر', general_patterns: 'أفعال الحالة والمطابقة',
+  used_to: 'التعبير عن عادة في الماضي', past_perfect: 'الماضي التام', past_cont: 'الماضي المستمر',
+  future_forms: 'أشكال المستقبل', present_perfect: 'المضارع التام', quantifiers: 'محددات الكمية',
+  modals_deduction: 'أفعال الاستنتاج', question_tags: 'السؤال المذيل', past_perfect_cont: 'الماضي التام المستمر',
+  reported_q: 'الأسئلة المنقولة'
+};
+const STATUS_AR = { present: 'حاضر', absent: 'غايب', late: 'متأخر', excused: 'بعذر' };
+const SECTION_AR = { vocab: 'المفردات', grammar: 'القواعد', rewrite: 'إعادة الصياغة', hamlet: 'هاملت', poetry: 'الشعر', exam: 'الامتحان' };
+
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function ar(n) { return String(n == null ? '' : n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); }
+
+function tokenFromUrl() {
+  const p = new URLSearchParams(location.search);
+  return (p.get('t') || p.get('token') || '').trim();
+}
+
+function renderErr(msg) {
+  document.getElementById('app').innerHTML = '<div class="err">' + esc(msg) + '</div>';
+}
+
+function render(r) {
+  const nameHtml = r.nameRegistered
+    ? '<p class="name">' + esc(r.name) + '</p>'
+    : '<p class="name">الاسم لسه مش متسجل</p>';
+  const sub = r.nameRegistered
+    ? (r.className ? esc(r.className) : '')
+    : 'الطالب لسه مسجلش اسمه على الموقع — كلّم مستر أحمد عشان يتظبط.';
+
+  let html = '';
+  html += '<div class="card student">' + nameHtml +
+    '<div class="meta">' + (sub ? sub + ' · ' : '') + 'آخر تحديث: ' + esc(r.generatedAt || '') + '</div></div>';
+
+  /* النشاط */
+  const a = r.activity || {};
+  const scoreTxt = (a.score && a.score !== '0/0') ? esc(a.score) : '—';
+  html += '<div class="card"><h2><span class="dot"></span>النشاط على الموقع</h2><div class="grid">' +
+    '<div class="kpi"><div class="k">عدد مرات الدخول</div><div class="v">' + ar(a.visits || 0) + '</div></div>' +
+    '<div class="kpi"><div class="k">الدقايق على الموقع</div><div class="v">' + ar(a.minutes || 0) + '</div></div>' +
+    '<div class="kpi"><div class="k">آخر دخول</div><div class="v" style="font-size:13px;">' + esc(a.lastSeen || 'لسه مفتحش') + '</div></div>' +
+    '<div class="kpi"><div class="k">آخر قسم</div><div class="v" style="font-size:13px;">' + esc(SECTION_AR[a.lastSection] || a.lastSection || '—') + '</div></div>' +
+    '</div></div>';
+
+  /* الحضور */
+  const at = r.attendance || {};
+  html += '<div class="card"><h2><span class="dot"></span>الحضور</h2>';
+  if (!at.total) {
+    html += '<div class="empty">لسه مفيش حضور متسجل للطالب ده. الحضور بيبدأ يتسجل لما المستر يفتح الفصل ويعلّم اليوم.</div>';
+  } else {
+    html += '<div class="grid" style="margin-bottom:10px;">' +
+      '<div class="kpi"><div class="k">نسبة الحضور</div><div class="v">' + ar(at.percent) + '<small>%</small></div></div>' +
+      '<div class="kpi"><div class="k">أيام متسجلة</div><div class="v">' + ar(at.total) + '</div></div>' +
+      '<div class="kpi"><div class="k">غايب</div><div class="v">' + ar(at.absent) + '</div></div>' +
+      '<div class="kpi"><div class="k">متأخر</div><div class="v">' + ar(at.late) + '</div></div>' +
+      '</div>';
+    html += '<table><thead><tr><th>اليوم</th><th>الحالة</th></tr></thead><tbody>' +
+      (at.days || []).map(d => '<tr><td>' + esc(d.d) + '</td><td>' + esc(STATUS_AR[d.s] || d.s) + '</td></tr>').join('') +
+      '</tbody></table>';
+  }
+  html += '</div>';
+
+  /* الدرجات */
+  const g = r.grades || {};
+  html += '<div class="card"><h2><span class="dot"></span>الدرجات</h2>';
+  if (!g.items || !g.items.length) {
+    html += '<div class="empty">لسه مفيش درجات متسجلة. الدرجات بتظهر هنا أول ما المستر يضيف امتحان أو واجب ويصححه.</div>';
+  } else {
+    if (g.percent != null) {
+      html += '<div class="grid" style="margin-bottom:10px;">' +
+        '<div class="kpi"><div class="k">النسبة</div><div class="v">' + ar(g.percent) + '<small>%</small></div></div>' +
+        '<div class="kpi"><div class="k">المجموع</div><div class="v">' + ar(g.total) + '<small> / ' + ar(g.max) + '</small></div></div>' +
+        '</div>';
+    }
+    html += '<table><thead><tr><th>الدرجة</th><th>من</th><th>النوع</th></tr></thead><tbody>' +
+      g.items.map(it => '<tr><td>' + (it.score == null ? '—' : ar(it.score)) + '</td><td>' + ar(it.max) + '</td><td>' + esc(it.name) + '</td></tr>').join('') +
+      '</tbody></table>';
+  }
+  html += '</div>';
+
+  /* المستوى في كل فرع */
+  const tp = r.topics || [];
+  html += '<div class="card"><h2><span class="dot"></span>المستوى في كل فرع</h2>';
+  if (!tp.length) {
+    html += '<div class="empty">لسه مفيش بيانات كفاية. المستوى بيظهر بعد ما الطالب يحل أسئلة على الموقع.</div>';
+  } else {
+    html += tp.map(t => {
+      const label = TOPIC_AR[t.key] || t.key;
+      const cls = t.pct < 50 ? 'low' : (t.pct < 75 ? 'mid' : '');
+      return '<div class="topic"><div class="top"><span>' + esc(label) + '</span><span>' + ar(t.c) + ' من ' + ar(t.a) + ' · ' + ar(t.pct) + '%</span></div>' +
+        '<div class="bar ' + cls + '"><i style="width:' + Math.max(2, Math.min(100, t.pct)) + '%"></i></div></div>';
+    }).join('');
+  }
+  html += '</div>';
+
+  /* ملاحظة المستر */
+  if (r.note && String(r.note).trim()) {
+    html += '<div class="card"><h2><span class="dot"></span>ملاحظة المستر</h2>' +
+      '<div class="note">' + esc(r.note) + '<div class="who">مستر أحمد إمام' + (r.noteAt ? ' · ' + esc(r.noteAt) : '') + '</div></div></div>';
+  }
+
+  document.getElementById('app').innerHTML = html;
+  document.title = (r.nameRegistered ? r.name : 'تقرير الطالب') + ' — مستر أحمد إمام';
+}
+
+async function load() {
+  const t = tokenFromUrl();
+  if (!t || t.length < 20) { renderErr('الرابط ناقص أو مش صحيح. اطلب من مستر أحمد اللينك الصح.'); return; }
+  try {
+    const res = await fetch(API + '?action=parent_report&t=' + encodeURIComponent(t) + '&_=' + Date.now(), { redirect: 'follow' });
+    const data = await res.json();
+    if (!data || !data.ok) { renderErr((data && data.message) || 'مش قادر أفتح التقرير دلوقتي. جرّب تاني بعد شوية.'); return; }
+    render(data.r || {});
+  } catch (e) {
+    renderErr('تعذر الاتصال. اتأكد من النت وجرّب تاني.');
+  }
+}
+load();
+</script>
+</body>
+</html>
