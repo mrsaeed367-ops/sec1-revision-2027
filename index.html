@@ -1730,6 +1730,15 @@ document.addEventListener('click', function (e) {
   }
 });
 
+document.addEventListener('input', function (e) {
+  const inp = e.target && e.target.closest ? e.target.closest('[data-es-input]') : null;
+  if (!inp) return;
+  const id = inp.getAttribute('data-es-input');
+  const st = examShortState[id] || {};
+  st.v = inp.value;
+  examShortState[id] = st;
+});
+
 function renderServerHamletCards(q) {
   const items = (DATA.server_hamlet || []).filter(it => !q || ((it.q + ' ' + it.answer + ' ' + it.ar).toLowerCase().indexOf(q) >= 0));
   if (!items.length) return '';
