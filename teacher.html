@@ -358,13 +358,15 @@
 
       <div id="cls-rost-pane">
         <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-bottom:10px;">
-          <div style="font-size:12px;font-weight:700;color:#0F172A;margin-bottom:6px;">إضافة سريعة: الصق الأسماء والأكواد من إكسل (عمودين: الاسم ثم الكود)</div>
-          <textarea id="cls-paste" rows="4" placeholder="محمد علي&#9;AE-12345&#10;سارة أحمد&#9;AE-23456" style="width:100%;box-sizing:border-box;font-size:12px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-family:ui-monospace,monospace;"></textarea>
+          <div style="font-size:12px;font-weight:700;color:#0F172A;margin-bottom:4px;">إضافة طلبة بسرعة: الصق الأسماء، اسم في كل سطر</div>
+          <div style="font-size:11px;color:#64748B;margin-bottom:6px;line-height:1.8;">الموقع يعمل كود لكل اسم ويضيفه للفصل في مرة واحدة. لو حطيت كود موجود جنب الاسم يستخدمه زي ما هو. الترقيم والأرقام الزيادة والمسافات مش مشكلة.</div>
+          <textarea id="cls-paste" rows="6" placeholder="محمد علي&#10;سارة أحمد&#10;1. يوسف إبراهيم محمد علي&#10;مريم حسن 01012345678&#10;&#10;Peter Nabil" style="width:100%;box-sizing:border-box;font-size:13px;padding:8px;border:1px solid #CBD5E1;border-radius:8px;font-family:ui-monospace,monospace;line-height:1.9;"></textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
             <button type="button" onclick="clsPreviewPaste()" style="padding:8px 12px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">معاينة</button>
             <button type="button" onclick="clsClearPaste()" style="padding:8px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">مسح</button>
           </div>
           <div id="cls-preview" style="margin-top:8px;"></div>
+          <div id="cls-bulk-result" style="margin-top:8px;"></div>
         </div>
         <div id="cls-roster" style="font-size:13px;color:#64748B;">…</div>
       </div>
@@ -884,43 +886,86 @@ function clsClearPaste() {
   clsState.preview = null;
 }
 
-function clsPreviewPaste() {
-  const raw = document.getElementById('cls-paste').value || '';
-  const existing = {};
-  (clsState.current && clsState.current.students ? clsState.current.students : []).forEach(function (s) { existing[s.code] = true; });
-  const lines = raw.split(/\r?\n/);
-  const rows = [];
-  let bad = 0;
-  lines.forEach(function (line) {
-    const t = line.trim();
+function clsParseNames(raw) {
+  const out = [];
+  String(raw || '').split(/\r?\n/).forEach(function (line) {
+    let t = String(line).replace(/\u00A0/g, ' ').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
     if (!t) return;
-    const parts = t.split(/\t|,|;|\s{2,}/).map(function (x) { return x.trim(); }).filter(Boolean);
-    if (parts.length < 2) { bad++; return; }
-    const name = parts[0];
-    const code = parts[parts.length - 1].toUpperCase();
-    if (!/^[A-Z]{2}-[A-Z0-9]{4,8}$/.test(code)) { bad++; return; }
-    rows.push({ name: name, code: code, dup: !!existing[code] });
+    t = t.replace(/^[\s\-*\u2022\u00b7\u2013]+/, '').replace(/^\d{1,3}\s*[.)\-\u2013]\s*/, '').trim();
+    if (!t) return;
+    let code = '';
+    const cm = t.match(/\b(AE-[A-Za-z0-9]{4,8})\b/);
+    if (cm) { code = cm[1].toUpperCase(); t = t.replace(cm[1], ' ').trim(); }
+    const parts = t.split(/\t|,|;|\u060c/).map(function (x) { return x.trim(); }).filter(Boolean);
+    let name = parts.length ? parts[0] : '';
+    if (!code && parts.length > 1) {
+      const last = parts[parts.length - 1].replace(/\s/g, '');
+      if (/^AE-[A-Z0-9]{4,8}$/i.test(last)) code = last.toUpperCase();
+    }
+    name = name.replace(/\s*[+(]?\d[\d\s\-()]{6,}\s*$/, '').replace(/\s+/g, ' ').trim();
+    if (!name && !code) return;
+    if (name.length > 60) name = name.slice(0, 60);
+    out.push({ name: name, code: code });
   });
-  const ready = rows.filter(function (r) { return !r.dup; });
-  const dups = rows.filter(function (r) { return r.dup; });
-  clsState.preview = ready;
-  const box = document.getElementById('cls-preview');
-  box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#0F172A;">اتقرأ ' + rows.length + ' سطر · جاهز ' + ready.length + ' · موجود قبل كده ' + dups.length + ' · محتاج مراجعة ' + bad + '</div>' +
-    (ready.length ? '<div style="max-height:180px;overflow:auto;margin-top:6px;font-size:12px;color:#334155;">' + ready.slice(0, 200).map(function (r) { return '<div>' + esc(r.name) + ' — <span style="font-family:ui-monospace,monospace;">' + esc(r.code) + '</span></div>'; }).join('') + '</div>' : '') +
-    (ready.length ? '<button type="button" onclick="clsApplyPaste()" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">أضف ' + ready.length + ' طالب للفصل</button>' : '');
+  return out;
 }
 
-async function clsApplyPaste() {
+function clsPreviewPaste() {
+  const raw = document.getElementById('cls-paste').value || '';
+  const rows = clsParseNames(raw);
+  clsState.preview = rows;
+  const box = document.getElementById('cls-preview');
+  const res = document.getElementById('cls-bulk-result');
+  if (res) res.innerHTML = '';
+  if (!rows.length) { box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#B91C1C;">مفيش أسماء مفهومة في اللي لصقته.</div>'; return; }
+  const newCount = rows.filter(function (r) { return !r.code; }).length;
+  const oldCount = rows.length - newCount;
+  box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#0F172A;">اتقرأ ' + rows.length + ' اسم \u00b7 ' + newCount + ' هيتعملهم كود جديد \u00b7 ' + oldCount + ' بكود موجود</div>' +
+    '<div style="max-height:200px;overflow:auto;margin-top:6px;font-size:12px;color:#334155;line-height:1.9;">' +
+    rows.map(function (r, i) { return '<div>' + (i + 1) + '. ' + esc(r.name || '(بدون اسم)') + (r.code ? ' \u2014 <span style="font-family:ui-monospace,monospace;">' + esc(r.code) + '</span>' : ''); }).join('') + '</div></div>' +
+    '<button type="button" onclick="clsApplyBulk()" style="margin-top:8px;padding:9px 14px;border-radius:8px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">أضف ' + rows.length + ' طالب للفصل</button>';
+}
+
+async function clsApplyBulk() {
   const rows = clsState.preview || [];
   if (!rows.length || !clsState.current) return;
-  let ok = 0, fail = 0;
-  for (let i = 0; i < rows.length; i++) {
-    const data = await clsApi({ action: 'class_op', op: 'roster_add', classId: clsState.current.id, code: rows[i].code });
-    if (data && data.ok) ok++; else fail++;
+  const btn = document.querySelector('#cls-preview button');
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري الإضافة\u2026'; }
+  const batchId = 'b' + Date.now() + '-' + Math.floor(Math.random() * 1000000);
+  const data = await clsApi({ action: 'class_op', op: 'roster_bulk', classId: clsState.current.id, rows: JSON.stringify(rows), batchId: batchId });
+  if (!data || !data.ok) {
+    if (btn) { btn.disabled = false; btn.textContent = 'أضف ' + rows.length + ' طالب للفصل'; }
+    alert((data && data.message) || 'مش قادر أضيف الطلبة.');
+    return;
   }
-  clsClearPaste();
+  clsState.preview = null;
+  document.getElementById('cls-paste').value = '';
+  document.getElementById('cls-preview').innerHTML = '';
+  clsRenderBulkResult(data.rows || []);
   await clsLoad();
-  alert('اتضاف ' + ok + ' طالب' + (fail ? (' · ' + fail + ' كود مش موجود في شيت الأكواد') : ''));
+}
+
+function clsRenderBulkResult(rows) {
+  const box = document.getElementById('cls-bulk-result');
+  if (!box) return;
+  if (!rows.length) { box.innerHTML = ''; return; }
+  clsState.bulkText = rows.map(function (r) { return (r.name || '') + '\t' + r.code; }).join('\n');
+  box.innerHTML = '<div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:10px;">' +
+    '<div style="font-size:12px;font-weight:800;color:#065F46;margin-bottom:6px;">اتضاف ' + rows.length + ' طالب \u00b7 الأكواد جاهزة</div>' +
+    '<div style="max-height:220px;overflow:auto;font-size:12px;color:#0F172A;line-height:1.9;font-family:ui-monospace,monospace;">' +
+    rows.map(function (r) { return '<div>' + esc(r.name || '') + ' \u2014 <b>' + esc(r.code) + '</b></div>'; }).join('') + '</div>' +
+    '<button type="button" onclick="clsCopyBulk()" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">انسخ الأكواد كلها</button>' +
+    '</div>';
+}
+
+function clsCopyBulk() {
+  const text = clsState.bulkText || '';
+  if (!text) return;
+  const done = function () { const b = document.querySelector('#cls-bulk-result button'); if (b) b.textContent = 'اتنسخ \u2713'; };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done).catch(function () { window.prompt('انسخ الأكواد:', text); }); return; }
+  } catch (e) {}
+  window.prompt('انسخ الأكواد:', text);
 }
 
 async function clsRemoveStudent(code) {
