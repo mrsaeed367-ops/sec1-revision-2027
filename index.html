@@ -3053,7 +3053,8 @@ function renderBoard() {
     }
   }
 
-  /* podium: second, first, third */
+  /* podium: second, first, third — the grid narrows when the board is short */
+  podium.className = 'grid gap-2 items-end ' + (board.length === 1 ? 'grid-cols-1 max-w-[260px] mx-auto' : (board.length === 2 ? 'grid-cols-2' : 'grid-cols-3'));
   const top = board.slice(0, 3);
   let podiumHtml = '';
   if (top[1]) podiumHtml += lbPodiumCard(top[1], 2, me && me.rank === top[1].rank);
