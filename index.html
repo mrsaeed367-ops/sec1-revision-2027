@@ -1872,6 +1872,28 @@ function getScoreSummary() {
   return (s ? s.textContent : '0') + '/' + (a ? a.textContent : '0');
 }
 
+/* Per-topic tally for the parent report: answered and correct per grammar
+   topic, plus one bucket for vocabulary. Built from what this device holds;
+   it is a compact JSON string, not a log of every answer. */
+function getTopicTally() {
+  const tally = {};
+  try {
+    ['vocab', 'grammar'].forEach(function (sec) {
+      const items = DATA[sec] || [];
+      const ans = (state.answers && state.answers[sec]) || {};
+      items.forEach(function (it) {
+        const picked = ans[it.id];
+        if (picked === undefined || picked === null || picked === '') return;
+        const key = sec === 'grammar' ? (it.topic || 'grammar') : 'vocab';
+        if (!tally[key]) tally[key] = { a: 0, c: 0 };
+        tally[key].a++;
+        if (Number(picked) === Number(it.correct)) tally[key].c++;
+      });
+    });
+  } catch (e) {}
+  return JSON.stringify(tally);
+}
+
 const HEARTBEAT_MS = 180000;     // 3 minutes, as the dashboard expects
 const PING_DEBOUNCE_MS = 45000;
 
@@ -1899,6 +1921,7 @@ function sendProgressPing() {
   p.mins = mins;
   p.score = getScoreSummary();
   p.section = state.tab;
+  p.topics = getTopicTally();
   try {
     fetch(apiUrl(p), { method: 'GET', redirect: 'follow', keepalive: true })
       .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
@@ -1977,7 +2000,8 @@ async function handleAccessSubmit(e) {
     hw: getHardwareId(),
     hwc: getHardwareCore(),
     score: getScoreSummary(),
-    section: state.tab
+    section: state.tab,
+    topics: getTopicTally()
   };
   let label = '';
 
@@ -2246,7 +2270,8 @@ async function initAccessGate() {
       hw: getHardwareId(),
       hwc: getHardwareCore(),
       score: getScoreSummary(),
-      section: state.tab
+      section: state.tab,
+      topics: getTopicTally()
     }, 20000);
     if (data && data.ok) {
       try {
