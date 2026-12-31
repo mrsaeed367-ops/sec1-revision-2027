@@ -353,6 +353,7 @@
         <button type="button" id="clst-rost" onclick="clsTab('rost')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">الطلاب</button>
         <button type="button" id="clst-att" onclick="clsTab('att')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:13px;font-weight:700;cursor:pointer;">الحضور</button>
         <button type="button" id="clst-grd" onclick="clsTab('grd')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:13px;font-weight:700;cursor:pointer;">الدرجات</button>
+        <button type="button" id="clst-rep" onclick="clsTab('rep')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:13px;font-weight:700;cursor:pointer;">تقارير أولياء الأمور</button>
       </div>
 
       <div id="cls-rost-pane">
@@ -402,6 +403,14 @@
           <div style="font-size:12px;font-weight:800;color:#0F172A;margin-bottom:6px;">متابعة الغياب المتكرر <span style="font-weight:600;color:#64748B;">(قائمة داخلية — مفيش رسائل ولا جزاءات تلقائية)</span></div>
           <div id="cls-absent-watch" style="font-size:12px;color:#64748B;">…</div>
         </div>
+      </div>
+
+      <div id="cls-rep-pane" style="display:none;">
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;color:#475569;line-height:1.9;">
+          لكل طالب لينك خاص بولي أمره، بيتفتح من غير كود دخول. اللينك عشوائي وطويل، ومحدش يقدر يوصله من كود الطالب.
+          ابعت اللينك بنفسك على واتساب. لو اللينك اتشير في أي مكان، اضغط «إيقاف» ويعمل واحد جديد.
+        </div>
+        <div id="cls-rep-list" style="font-size:13px;">…</div>
       </div>
     </div>
   </section>
@@ -815,7 +824,7 @@ function clsOpen(id, keepTab) {
 
 function clsTab(tab, quiet) {
   clsState.tab = tab;
-  ['rost','att','grd'].forEach(function (t) {
+  ['rost','att','grd','rep'].forEach(function (t) {
     const pane = document.getElementById('cls-' + t + '-pane');
     const btn = document.getElementById('clst-' + t);
     if (pane) pane.style.display = (t === tab) ? '' : 'none';
@@ -827,6 +836,7 @@ function clsTab(tab, quiet) {
   });
   if (tab === 'att' && !quiet) clsInitAttendance();
   if (tab === 'grd' && !quiet) clsRenderItems();
+  if (tab === 'rep') clsLoadReports();
 }
 
 async function clsNewClass() {
@@ -1397,6 +1407,118 @@ document.getElementById("q-list").addEventListener("click", async e => {
   try { saved = sessionStorage.getItem(PASS_STORAGE_KEY) || ""; } catch (e) {}
   if (saved) loadDashboard(saved, true);
 })();
+
+/* ---------------- parent report links ---------------- */
+const repState = { students: [] };
+
+function repLink(token) {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  return base + 'report.html?t=' + token;
+}
+
+async function clsLoadReports() {
+  const box = document.getElementById('cls-rep-list');
+  if (!box) return;
+  if (!dashState.passcode) { box.textContent = 'سجّل دخول الأول.'; return; }
+  if (!clsState.current) { box.textContent = 'اختار فصل الأول.'; return; }
+  box.textContent = 'جاري التحميل…';
+  try {
+    const data = await clsApi({ action: 'report_admin', op: 'list' });
+    if (!data || !data.ok) { box.textContent = (data && data.message) || 'مش قادر أجيب الطلبة.'; return; }
+    repState.students = (data.students || []).filter(function (s) { return s.classId === clsState.current.id; });
+    clsRenderReports();
+  } catch (e) { box.textContent = 'تعذر الاتصال.'; }
+}
+
+function clsRenderReports() {
+  const box = document.getElementById('cls-rep-list');
+  if (!box) return;
+  if (!repState.students.length) { box.innerHTML = '<div style="color:#64748B;">مفيش طلبة في الفصل ده.</div>'; return; }
+  box.innerHTML = repState.students.map(function (s) {
+    const has = !!s.token;
+    const stateHtml = s.revoked
+      ? '<span style="color:#B91C1C;font-weight:700;">اللينك متوقف</span>'
+      : (has ? '<span style="color:#065F46;font-weight:700;">اللينك شغال</span>' : '<span style="color:#64748B;">لسه مفيش لينك</span>');
+    return '<div style="border:1px solid #E2E8F0;border-radius:10px;padding:10px;margin-bottom:8px;background:#fff;">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<div style="display:flex;gap:6px;align-items:center;flex:1;min-width:220px;">' +
+          '<input data-rep-name="' + esc(s.code) + '" value="' + esc(s.name || '') + '" placeholder="اسم الطالب" style="flex:1;min-width:140px;font-size:13px;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;" />' +
+          '<button type="button" onclick="clsSaveName(\'' + esc(s.code) + '\')" style="padding:6px 10px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">حفظ الاسم</button>' +
+        '</div>' +
+        '<div>' + stateHtml + '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+        '<button type="button" onclick="clsMakeLink(\'' + esc(s.code) + '\')" style="padding:7px 12px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">' + (has && !s.revoked ? 'نسخ اللينك' : 'إنشاء لينك') + '</button>' +
+        (has ? '<button type="button" onclick="clsRevokeLink(\'' + esc(s.code) + '\')" style="padding:7px 12px;border-radius:8px;border:1px solid #FCA5A5;background:#fff;color:#B91C1C;font-size:12px;font-weight:700;cursor:pointer;">إيقاف اللينك</button>' : '') +
+      '</div>' +
+      '<textarea data-rep-note="' + esc(s.code) + '" rows="2" placeholder="ملاحظة تظهر لولي الأمر (اختياري)" style="width:100%;box-sizing:border-box;margin-top:8px;font-size:12px;padding:7px 9px;border:1px solid #CBD5E1;border-radius:8px;font-family:inherit;">' + esc(s.note || '') + '</textarea>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap;">' +
+        '<button type="button" onclick="clsSaveNote(\'' + esc(s.code) + '\')" style="padding:6px 10px;border-radius:8px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">حفظ الملاحظة</button>' +
+        '<span data-rep-msg="' + esc(s.code) + '" style="font-size:11px;color:#065F46;"></span>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function repMsg(code, text, bad) {
+  const el = document.querySelector('[data-rep-msg="' + code + '"]');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = bad ? '#B91C1C' : '#065F46';
+}
+
+function clsCopy(text, code) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { repMsg(code, 'اتنسخ ✓'); }).catch(function () { window.prompt('انسخ اللينك:', text); });
+      return;
+    }
+  } catch (e) {}
+  window.prompt('انسخ اللينك:', text);
+}
+
+async function clsMakeLink(code) {
+  const s = repState.students.filter(function (x) { return x.code === code; })[0];
+  if (!s) return;
+  if (s.token && !s.revoked) { clsCopy(repLink(s.token), code); return; }
+  const op = s.token ? 'rotate' : 'create';
+  const data = await clsApi({ action: 'report_admin', op: op, code: code, name: s.name || '' });
+  if (!data || !data.ok) { repMsg(code, (data && data.message) || 'مش قادر أعمل اللينك.', true); return; }
+  s.token = data.token; s.revoked = false;
+  clsRenderReports();
+  clsCopy(repLink(data.token), code);
+}
+
+async function clsRevokeLink(code) {
+  if (!confirm('إيقاف اللينك؟ ولي الأمر مش هيفتح التقرير تاني بعد كده.')) return;
+  const data = await clsApi({ action: 'report_admin', op: 'revoke', code: code });
+  if (!data || !data.ok) { repMsg(code, (data && data.message) || 'مش قادر أوقف اللينك.', true); return; }
+  const s = repState.students.filter(function (x) { return x.code === code; })[0];
+  if (s) s.revoked = true;
+  clsRenderReports();
+}
+
+async function clsSaveNote(code) {
+  const el = document.querySelector('[data-rep-note="' + code + '"]');
+  const note = el ? el.value : '';
+  const data = await clsApi({ action: 'report_admin', op: 'note', code: code, note: note });
+  if (!data || !data.ok) { repMsg(code, (data && data.message) || 'مش قادر أحفظ الملاحظة.', true); return; }
+  const s = repState.students.filter(function (x) { return x.code === code; })[0];
+  if (s) s.note = note;
+  repMsg(code, 'الملاحظة اتحفظت ✓');
+}
+
+async function clsSaveName(code) {
+  const el = document.querySelector('[data-rep-name="' + code + '"]');
+  const name = el ? el.value : '';
+  if (!name || name.trim().length < 3) { repMsg(code, 'اكتب اسم صحيح (٣ حروف على الأقل).', true); return; }
+  const data = await clsApi({ action: 'report_admin', op: 'rename', code: code, name: name });
+  if (!data || !data.ok) { repMsg(code, (data && data.message) || 'مش قادر أحفظ الاسم.', true); return; }
+  const s = repState.students.filter(function (x) { return x.code === code; })[0];
+  if (s) s.name = data.name;
+  repMsg(code, 'الاسم اتحفظ ✓');
+}
+
 </script>
 </body>
 </html>
