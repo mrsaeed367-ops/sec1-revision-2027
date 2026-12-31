@@ -2681,6 +2681,7 @@ function renderBankSections() {
   try { renderGrammar(); } catch (e) {}
   try { renderRewrite(); } catch (e) {}
   try { renderExam(); } catch (e) {}
+  try { if (document.getElementById('hamlet-list')) renderHamlet(); } catch (e) {}
   try { updateGlobalScore(); } catch (e) {}
 }
 
