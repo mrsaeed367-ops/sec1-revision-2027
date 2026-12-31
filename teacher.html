@@ -910,29 +910,79 @@ function clsParseNames(raw) {
   return out;
 }
 
-function clsPreviewPaste() {
+async function clsPreviewPaste() {
   const raw = document.getElementById('cls-paste').value || '';
-  const rows = clsParseNames(raw);
-  clsState.preview = rows;
+  const parsed = clsParseNames(raw);
   const box = document.getElementById('cls-preview');
   const res = document.getElementById('cls-bulk-result');
   if (res) res.innerHTML = '';
-  if (!rows.length) { box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#B91C1C;">مفيش أسماء مفهومة في اللي لصقته.</div>'; return; }
-  const newCount = rows.filter(function (r) { return !r.code; }).length;
-  const oldCount = rows.length - newCount;
-  box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#0F172A;">اتقرأ ' + rows.length + ' اسم \u00b7 ' + newCount + ' هيتعملهم كود جديد \u00b7 ' + oldCount + ' بكود موجود</div>' +
-    '<div style="max-height:200px;overflow:auto;margin-top:6px;font-size:12px;color:#334155;line-height:1.9;">' +
-    rows.map(function (r, i) { return '<div>' + (i + 1) + '. ' + esc(r.name || '(بدون اسم)') + (r.code ? ' \u2014 <span style="font-family:ui-monospace,monospace;">' + esc(r.code) + '</span>' : ''); }).join('') + '</div></div>' +
-    '<button type="button" onclick="clsApplyBulk()" style="margin-top:8px;padding:9px 14px;border-radius:8px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">أضف ' + rows.length + ' طالب للفصل</button>';
+  if (!parsed.length) { clsState.preview = []; box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#B91C1C;">مفيش أسماء مفهومة في اللي لصقته.</div>'; return; }
+  box.innerHTML = '<div style="font-size:12px;color:#64748B;">جاري المراجعة…</div>';
+  let checked = parsed.map(function (r) { return { name: r.name, code: r.code || '', storedName: '', status: r.code ? 'existing' : 'new', choice: '' }; });
+  if (parsed.some(function (r) { return r.code; })) {
+    const data = await clsApi({ action: 'class_op', op: 'roster_bulk', classId: clsState.current.id, rows: JSON.stringify(parsed), dryRun: '1' });
+    if (!data || !data.ok) { box.innerHTML = '<div style="font-size:12px;font-weight:700;color:#B91C1C;">' + esc((data && data.message) || 'مش قادر أراجع الأسماء.') + '</div>'; return; }
+    checked = (data.rows || []).map(function (r) { return { name: r.name, code: r.code || '', storedName: r.storedName || '', status: r.status || 'new', choice: '' }; });
+  }
+  clsState.preview = checked;
+  clsRenderPreview();
+}
+
+function clsBulkChoice(i, choice) {
+  if (!clsState.preview || !clsState.preview[i]) return;
+  clsState.preview[i].choice = choice;
+  clsRenderPreview();
+}
+
+function clsRenderPreview() {
+  const rows = clsState.preview || [];
+  const box = document.getElementById('cls-preview');
+  if (!box) return;
+  if (!rows.length) { box.innerHTML = ''; return; }
+  const counts = { new: 0, existing: 0, mismatch: 0, unknown: 0 };
+  rows.forEach(function (r) { counts[r.status] = (counts[r.status] || 0) + 1; });
+  const pending = rows.filter(function (r) { return r.status === 'mismatch' && !r.choice; }).length;
+  let html = '<div style="font-size:12px;font-weight:700;color:#0F172A;">اتقرأ ' + rows.length + ' اسم · ' + counts.new + ' كود جديد · ' + (counts.existing + counts.mismatch) + ' بكود موجود' + (counts.unknown ? ' · ' + counts.unknown + ' كود مش موجود' : '') + '</div>';
+  html += '<div style="max-height:280px;overflow:auto;margin-top:6px;font-size:12px;color:#334155;line-height:1.9;">';
+  rows.forEach(function (r, i) {
+    html += '<div style="padding:2px 0;">' + (i + 1) + '. ' + esc(r.name || '(بدون اسم)');
+    if (r.code) html += ' — <span style="font-family:ui-monospace,monospace;">' + esc(r.code) + '</span>';
+    if (r.status === 'existing') html += ' <span style="color:#065F46;font-weight:700;">(موجود: ' + esc(r.storedName || '') + ')</span>';
+    html += '</div>';
+    if (r.status === 'mismatch') {
+      const chip = function (val, label, color) {
+        const on = r.choice === val;
+        return '<button type="button" onclick="clsBulkChoice(' + i + ',\'' + val + '\')" style="padding:5px 9px;border-radius:7px;border:1px solid ' + (on ? color : '#CBD5E1') + ';background:' + (on ? color : '#fff') + ';color:' + (on ? '#fff' : '#0F172A') + ';font-size:11px;font-weight:800;cursor:pointer;">' + label + '</button>';
+      };
+      html += '<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:6px 8px;margin:4px 0 6px;color:#78350F;">' +
+        '<div style="margin-bottom:5px;">الكود ده اسمه <b>' + esc(r.storedName) + '</b>، وانت كتبت <b>' + esc(r.name) + '</b>. تحب نعمل إيه؟</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        chip('stored', 'استخدم الاسم المسجل', '#16A34A') +
+        chip('replace', 'غيّره للاسم اللي كتبته', '#B45309') +
+        chip('skip', 'اتخطى السطر', '#B91C1C') +
+        '</div></div>';
+    }
+    if (r.status === 'unknown') {
+      html += '<div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:6px 8px;margin:4px 0 6px;color:#991B1B;font-size:11px;">الكود ' + esc(r.code) + ' مش موجود في شيت الأكواد، السطر ده هيتخطى.</div>';
+    }
+  });
+  html += '</div>';
+  const blocked = pending > 0;
+  html += '<button type="button" id="cls-bulk-apply" onclick="clsApplyBulk()" ' + (blocked ? 'disabled' : '') + ' style="margin-top:8px;padding:9px 14px;border-radius:8px;border:1px solid ' + (blocked ? '#CBD5E1' : '#16A34A') + ';background:' + (blocked ? '#E2E8F0' : '#16A34A') + ';color:' + (blocked ? '#64748B' : '#fff') + ';font-size:12px;font-weight:800;cursor:' + (blocked ? 'not-allowed' : 'pointer') + ';">أضف ' + rows.length + ' طالب للفصل</button>';
+  if (blocked) html += ' <span style="font-size:11px;color:#B45309;font-weight:700;">لسه ' + pending + ' سطر فيهم اختلاف في الاسم — اختار لكل واحد الأول.</span>';
+  box.innerHTML = html;
 }
 
 async function clsApplyBulk() {
   const rows = clsState.preview || [];
   if (!rows.length || !clsState.current) return;
-  const btn = document.querySelector('#cls-preview button');
-  if (btn) { btn.disabled = true; btn.textContent = 'جاري الإضافة\u2026'; }
+  const btn = document.getElementById('cls-bulk-apply');
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري الإضافة…'; }
+  const payload = rows.map(function (r) {
+    return { name: r.choice === 'stored' ? '' : r.name, code: r.code, choice: r.choice || '' };
+  });
   const batchId = 'b' + Date.now() + '-' + Math.floor(Math.random() * 1000000);
-  const data = await clsApi({ action: 'class_op', op: 'roster_bulk', classId: clsState.current.id, rows: JSON.stringify(rows), batchId: batchId });
+  const data = await clsApi({ action: 'class_op', op: 'roster_bulk', classId: clsState.current.id, rows: JSON.stringify(payload), batchId: batchId });
   if (!data || !data.ok) {
     if (btn) { btn.disabled = false; btn.textContent = 'أضف ' + rows.length + ' طالب للفصل'; }
     alert((data && data.message) || 'مش قادر أضيف الطلبة.');
@@ -941,11 +991,11 @@ async function clsApplyBulk() {
   clsState.preview = null;
   document.getElementById('cls-paste').value = '';
   document.getElementById('cls-preview').innerHTML = '';
-  clsRenderBulkResult(data.rows || []);
+  clsRenderBulkResult(data.rows || [], data.unknown || [], data.skipped || 0);
   await clsLoad();
 }
 
-function clsRenderBulkResult(rows) {
+function clsRenderBulkResult(rows, unknown, skipped) {
   const box = document.getElementById('cls-bulk-result');
   if (!box) return;
   if (!rows.length) { box.innerHTML = ''; return; }
@@ -955,6 +1005,8 @@ function clsRenderBulkResult(rows) {
     '<div style="max-height:220px;overflow:auto;font-size:12px;color:#0F172A;line-height:1.9;font-family:ui-monospace,monospace;">' +
     rows.map(function (r) { return '<div>' + esc(r.name || '') + ' \u2014 <b>' + esc(r.code) + '</b></div>'; }).join('') + '</div>' +
     '<button type="button" onclick="clsCopyBulk()" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">انسخ الأكواد كلها</button>' +
+    ((unknown && unknown.length) ? '<div style="margin-top:6px;font-size:11px;color:#B91C1C;font-weight:700;">أكواد مش موجودة واتخطت: ' + unknown.map(esc).join('، ') + '</div>' : '') +
+    (skipped ? '<div style="margin-top:4px;font-size:11px;color:#64748B;">اتخطى ' + skipped + ' سطر باختيارك.</div>' : '') +
     '</div>';
 }
 
@@ -1493,6 +1545,10 @@ function clsRenderReports() {
         '</div>' +
         '<div>' + stateHtml + '</div>' +
       '</div>' +
+      (s.said && s.said !== s.name ? '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:6px 8px;font-size:12px;color:#78350F;">' +
+        '<span>الطالب كتب اسمه: <b>' + esc(s.said) + '</b></span>' +
+        '<button type="button" onclick="clsAcceptSaid(\'' + esc(s.code) + '\', \'' + esc(s.said).replace(/'/g, "\\'") + '\')" style="padding:5px 9px;border-radius:7px;border:1px solid #16A34A;background:#16A34A;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">اعتمد الاسم ده</button>' +
+      '</div>' : '') +
       '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
         '<button type="button" onclick="clsMakeLink(\'' + esc(s.code) + '\')" style="padding:7px 12px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">' + (has && !s.revoked ? 'نسخ اللينك' : 'إنشاء لينك') + '</button>' +
         (has ? '<button type="button" onclick="clsRevokeLink(\'' + esc(s.code) + '\')" style="padding:7px 12px;border-radius:8px;border:1px solid #FCA5A5;background:#fff;color:#B91C1C;font-size:12px;font-weight:700;cursor:pointer;">إيقاف اللينك</button>' : '') +
@@ -1563,6 +1619,15 @@ async function clsSaveName(code) {
   const s = repState.students.filter(function (x) { return x.code === code; })[0];
   if (s) s.name = data.name;
   repMsg(code, 'الاسم اتحفظ ✓');
+}
+
+async function clsAcceptSaid(code, name) {
+  const data = await clsApi({ action: 'report_admin', op: 'rename', code: code, name: name });
+  if (!data || !data.ok) { repMsg(code, (data && data.message) || 'مش قادر أحفظ الاسم.', true); return; }
+  const s = repState.students.filter(function (x) { return x.code === code; })[0];
+  if (s) { s.name = data.name || name; s.said = ''; }
+  clsRenderReports();
+  repMsg(code, 'اتعتمد الاسم ✓');
 }
 
 </script>
