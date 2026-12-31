@@ -232,8 +232,8 @@ tailwind.config = {
       <div class="relative -mb-px">
         <nav id="section-tabs-nav" class="flex items-center gap-6 overflow-x-auto text-xs sm:text-sm pr-8">
           <button onclick="switchTab('overview')" id="tab-overview" class="nav-tab active whitespace-nowrap py-3">نظرة عامة</button>
-          <button onclick="switchTab('vocab')" id="tab-vocab" class="nav-tab whitespace-nowrap py-3">Vocabulary <span class="text-slate-400 text-xs ml-0.5">100</span></button>
-          <button onclick="switchTab('grammar')" id="tab-grammar" class="nav-tab whitespace-nowrap py-3">Grammar <span class="text-slate-400 text-xs ml-0.5">50</span></button>
+          <button onclick="switchTab('vocab')" id="tab-vocab" class="nav-tab whitespace-nowrap py-3">Vocabulary <span class="text-slate-400 text-xs ml-0.5"></span></button>
+          <button onclick="switchTab('grammar')" id="tab-grammar" class="nav-tab whitespace-nowrap py-3">Grammar <span class="text-slate-400 text-xs ml-0.5"></span></button>
           <button onclick="switchTab('rewrite')" id="tab-rewrite" class="nav-tab whitespace-nowrap py-3">Rewrite <span class="text-slate-400 text-xs ml-0.5">36</span></button>
           <button onclick="switchTab('hamlet')" id="tab-hamlet" class="nav-tab whitespace-nowrap py-3">Hamlet <span class="text-slate-400 text-xs ml-0.5">I–III</span></button>
           <button onclick="switchTab('poetry')" id="tab-poetry" class="nav-tab whitespace-nowrap py-3">Poetry</button>
@@ -2828,6 +2828,7 @@ function showMoreAttendance() {
 
 initAccessGate();
 initGrammarFilters();
+updateTabCounts();
 renderAhmedVideos();
 renderVocab();
 renderGrammar();
