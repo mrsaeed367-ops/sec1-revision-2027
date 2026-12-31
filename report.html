@@ -37,8 +37,9 @@
   .bar.low i{background:#DC2626}
   .bar.mid i{background:#D97706}
   .topic{margin-bottom:10px}
-  .topic .top{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px}
+  .topic .top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px}
   .topic .top span:last-child{color:#475569;font-weight:600}
+  .topic .top b{font-weight:800;color:#0F172A}
   .note{background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:14px;font-size:14px;color:#78350F;white-space:pre-wrap}
   .note .who{font-size:11px;color:#92400E;font-weight:700;margin-top:10px}
   .foot{font-size:11px;color:#64748B;text-align:center;margin-top:18px;line-height:1.9}
@@ -76,7 +77,7 @@ const STATUS_AR = { present: 'حاضر', absent: 'غايب', late: 'متأخر',
 const SECTION_AR = { vocab: 'المفردات', grammar: 'القواعد', rewrite: 'إعادة الصياغة', hamlet: 'هاملت', poetry: 'الشعر', exam: 'الامتحان' };
 
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function ar(n) { return String(n == null ? '' : n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); }
+function ar(n) { return String(n == null ? '' : n); }
 function fmtWhen(s) {
   s = String(s == null ? '' : s).trim();
   if (!s) return '';
@@ -164,7 +165,7 @@ function render(r) {
     html += tp.map(t => {
       const label = TOPIC_AR[t.key] || t.key;
       const cls = t.pct < 50 ? 'low' : (t.pct < 75 ? 'mid' : '');
-      return '<div class="topic"><div class="top"><span>' + esc(label) + '</span><span>صح ' + ar(t.c) + ' من ' + ar(t.a) + ' · ' + ar(t.pct) + '%</span></div>' +
+      return '<div class="topic"><div class="top"><span>' + esc(label) + '</span><span>صح <b>' + ar(t.c) + '</b> من <b>' + ar(t.a) + '</b> · <b>' + ar(t.pct) + '%</b></span></div>' +
         '<div class="bar ' + cls + '"><i style="width:' + Math.max(2, Math.min(100, t.pct)) + '%"></i></div></div>';
     }).join('');
   }
