@@ -4,22 +4,9 @@
   var VIDEO_BASE = 'v/';
   var MAX_BLOB_BYTES = 40 * 1024 * 1024;
   var FILE_MAP = {
-    'present_perfect': '423d08937103.mp4',
-    'future_forms': '0500e770ee04.mp4',
-    'quantifiers': '61206a11649c.mp4',
-    'general_patterns': '117189b223ca.mp4',
-    'past_cont': '93e69884d64c.mp4',
-    'past_perfect': 'eed9de82d242.mp4',
-    'modals_deduction': '6f691cf55925.mp4',
-    'question_tags': '8b3a166cbcd5.mp4',
-    'used_to': '9155881cadcf.mp4',
-    'passive': '286503ec25ab.mp4',
-    'reported_q': '11f9e3f5a017.mp4',
+    'gerunds': '54471d6b6a53.mp4',
     'wish': 'de1da90bca60.mp4',
-    'negation': '4108212d4126.mp4',
-    'conditionals': '2fc0b72e6442.mp4',
-    'past_perfect_cont': '5c7f0cfd3b86.mp4',
-    'gerunds': '54471d6b6a53.mp4'
+    'since_for': 'bf0c0391c906.mp4'
   };
 
   var blobCache = {};
@@ -350,6 +337,7 @@
   }
 
   window.VideoGuard = {
+    has: function (key) { return !!FILE_MAP[key]; },
     play: play,
     lock: lock,
     mount: mount
