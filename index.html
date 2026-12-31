@@ -1449,6 +1449,18 @@ function renderHamlet() {
       </div>`;
     }
   }).join('');
+
+  let extra = document.getElementById('hamlet-book-extra');
+  if (!extra) {
+    const listEl = document.getElementById('hamlet-list');
+    if (listEl && listEl.parentNode) {
+      extra = document.createElement('div');
+      extra.id = 'hamlet-book-extra';
+      extra.className = 'space-y-2 mt-4';
+      listEl.parentNode.insertBefore(extra, listEl.nextSibling);
+    }
+  }
+  if (extra) extra.innerHTML = renderServerHamletCards(q);
 }
 
 function renderPoetry() {
@@ -1636,6 +1648,115 @@ function renderExamArrayMcq(secKey, arr) {
   }).join('') + `</div>`;
 }
 
+/* short-answer items from the sheet: graded rewrites, reveal-only for free text */
+const examShortState = {};
+
+function examShortNorm(s) {
+  return String(s == null ? '' : s).toLowerCase()
+    .replace(/[\u2018\u2019\u201c\u201d]/g, "'")
+    .replace(/[.,!?;:()\[\]"']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function examShortCard(it, n) {
+  const id = it.id || ('es' + n);
+  const st = examShortState[id] || {};
+  const reveal = !!st.revealed || !!st.checked;
+  const fb = st.checked
+    ? '<div class="text-xs font-semibold ' + (st.ok ? 'text-green-700' : 'text-red-700') + '">' + (st.ok ? 'صح' : 'غلط') + '</div>'
+    : '';
+  const answer = `<div class="${reveal ? '' : 'hidden'} border-l-2 border-emerald-600 bg-slate-50 px-3 py-2 rounded-r-md space-y-1 text-xs">
+      <div class="font-semibold text-slate-900 text-sm">${qbankEsc(it.answer)}</div>
+      ${it.en ? `<div class="text-slate-600">${qbankEsc(it.en)}</div>` : ''}
+      ${it.ar ? `<div class="ar text-slate-800">${qbankEsc(it.ar)}</div>` : ''}
+    </div>`;
+  const control = it.graded
+    ? `<div class="flex gap-2 items-center">
+         <input class="flex-1 px-3 py-2 rounded-md border border-slate-200 text-sm" placeholder="اكتب إجابتك" data-es-input="${qbankEsc(id)}" value="${qbankEsc(st.v || '')}">
+         <button type="button" class="px-3 py-1.5 rounded-md border border-slate-200 text-xs font-semibold" data-es-check="${qbankEsc(id)}">تحقق</button>
+       </div>`
+    : `<button type="button" class="self-start text-xs font-semibold text-brand-600 hover:underline" data-es-reveal="${qbankEsc(id)}">${reveal ? 'اخفِ الإجابة النموذجية' : 'اعرض الإجابة النموذجية'}</button>`;
+  return `<div class="bg-white rounded-lg p-4 border border-slate-200 space-y-2.5" data-es-card="${qbankEsc(id)}">
+      <div class="font-medium text-sm text-slate-900"><span class="text-xs font-semibold text-slate-400 mr-1.5">${n}.</span>${qbankEsc(it.q)}</div>
+      ${control}
+      ${fb}
+      ${answer}
+    </div>`;
+}
+
+function renderExamShortPractice(arr) {
+  if (!arr || !arr.length) return '';
+  return `<div class="space-y-2">
+      <h2 class="text-sm font-bold text-slate-900">5. Short-answer practice</h2>
+      <p class="text-xs text-slate-600">Rewrites: type your answer and check it. Free-writing items: think first, then show the model answer.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${arr.map((it, i) => examShortCard(it, i + 1)).join('')}</div>
+    </div>`;
+}
+
+function examShortRefresh(id) {
+  const card = document.querySelector('[data-es-card="' + id + '"]');
+  const arr = (DATA.model_exam && DATA.model_exam.paper2 && DATA.model_exam.paper2.short) || [];
+  const idx = arr.findIndex(x => x.id === id);
+  if (!card || idx < 0) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = examShortCard(arr[idx], idx + 1);
+  if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
+}
+
+document.addEventListener('click', function (e) {
+  const chk = e.target.closest('[data-es-check]');
+  if (chk) {
+    const id = chk.getAttribute('data-es-check');
+    const card = document.querySelector('[data-es-card="' + id + '"]');
+    const input = card ? card.querySelector('[data-es-input]') : null;
+    const arr = (DATA.model_exam && DATA.model_exam.paper2 && DATA.model_exam.paper2.short) || [];
+    const item = arr.find(x => x.id === id);
+    if (!item) return;
+    const v = input ? input.value : '';
+    examShortState[id] = { v: v, checked: true, ok: examShortNorm(v) === examShortNorm(item.answer) };
+    examShortRefresh(id);
+    return;
+  }
+  const rev = e.target.closest('[data-es-reveal]');
+  if (rev) {
+    const id = rev.getAttribute('data-es-reveal');
+    const st = examShortState[id] || {};
+    examShortState[id] = { v: st.v || '', checked: false, ok: false, revealed: !st.revealed };
+    examShortRefresh(id);
+  }
+});
+
+function renderServerHamletCards(q) {
+  const items = (DATA.server_hamlet || []).filter(it => !q || ((it.q + ' ' + it.answer + ' ' + it.ar).toLowerCase().indexOf(q) >= 0));
+  if (!items.length) return '';
+  return items.map((it, i) => {
+    const id = it.id || ('hb' + i);
+    const st = examShortState['h_' + id] || {};
+    const open = !!st.revealed;
+    return `<div class="bg-white rounded-lg p-4 border border-slate-200 space-y-3" data-hb-card="${qbankEsc(id)}">
+      <div class="space-y-1">
+        <span class="text-xs font-semibold text-slate-400">Book quotation</span>
+        <blockquote class="italic font-medium text-slate-900 text-sm">${qbankEsc(it.q)}</blockquote>
+      </div>
+      <button type="button" class="self-start text-xs font-semibold text-brand-600 hover:underline" data-hb-reveal="${qbankEsc(id)}">${open ? 'اخفِ الإجابة النموذجية' : 'اعرض الإجابة النموذجية'}</button>
+      <div class="${open ? '' : 'hidden'} border-l-2 border-brand-600 bg-slate-50 pl-3 pr-3 py-2.5 rounded-r-md space-y-1 text-xs">
+        <div class="text-slate-800">${qbankEsc(it.answer)}</div>
+        ${it.ar ? `<div class="ar text-slate-700">${qbankEsc(it.ar)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.addEventListener('click', function (e) {
+  const rev = e.target.closest('[data-hb-reveal]');
+  if (!rev) return;
+  const id = rev.getAttribute('data-hb-reveal');
+  const st = examShortState['h_' + id] || {};
+  examShortState['h_' + id] = { revealed: !st.revealed };
+  if (typeof renderHamlet === 'function') renderHamlet();
+});
+
 function renderExam() {
   const c = document.getElementById('exam-container');
   if (state.examPaper === 'p1') {
@@ -1684,6 +1805,7 @@ function renderExam() {
     const p2 = DATA.model_exam.paper2;
     c.innerHTML = `<div class="space-y-4">
       ${renderExamArrayMcq('exam_p2', p2.mcq)}
+      ${renderExamShortPractice(p2.short || [])}
       <div class="bg-white rounded-lg border border-slate-200 p-4 text-xs flex items-center justify-between flex-wrap gap-2">
         <span class="text-slate-600">Review Hamlet and Poetry sections for the literature part of Paper 2.</span>
         <div class="flex gap-2">
@@ -2516,13 +2638,23 @@ function applyServerBank(items) {
   if (exam.length) {
     const reading = exam.filter(q => String(q.topic || '') === 'reading');
     const paper2 = exam.filter(q => String(q.topic || '') !== 'reading');
+    const p2mcq = paper2.filter(q => String(q.type || '') !== 'short');
+    const p2short = paper2.filter(q => String(q.type || '') === 'short');
     if (reading.length) {
       DATA.model_exam.paper1.reading.questions = reading.map((q, i) => [i + 1, q.question || '', opts(q), num(q), q.explanation || '']);
     }
-    if (paper2.length) {
-      DATA.model_exam.paper2.mcq = paper2.map((q, i) => [i + 1, q.question || '', opts(q), num(q), q.explanation || '']);
+    if (p2mcq.length) {
+      DATA.model_exam.paper2.mcq = p2mcq.map((q, i) => [i + 1, q.question || '', opts(q), num(q), q.explanation || '']);
     }
+    DATA.model_exam.paper2.short = p2short.map(q => ({
+      id: String(q.id || ''), q: q.question || '', answer: q.answer || '',
+      ar: q.explanation || '', en: q.en || '',
+      graded: String(q.topic || '') === 'rewrite'
+    }));
   }
+  DATA.server_hamlet = by('hamlet').map(q => ({
+    id: String(q.id || ''), q: q.question || '', answer: q.answer || '', ar: q.explanation || '', en: q.en || ''
+  }));
   return (vocab.length + grammar.length + rewrite.length + exam.length) > 0;
 }
 
