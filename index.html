@@ -1043,11 +1043,11 @@ function openAhmedVideo(i) {
   if (v.file) {
     if (frame) { frame.src = ''; frame.classList.add('hidden'); }
     if (vid) { vid.classList.remove('hidden'); vid.poster = v.poster || ''; vid.src = v.file; }
-    if (open) open.href = v.file;
+    if (open) { open.href = v.file; open.textContent = 'فتح الفيديو في نافذة جديدة'; }
   } else {
     if (vid) { try { vid.pause(); } catch (e) {} vid.classList.add('hidden'); vid.removeAttribute('src'); }
     if (frame) { frame.classList.remove('hidden'); frame.src = 'https://drive.google.com/file/d/' + v.id + '/preview'; }
-    if (open) open.href = 'https://drive.google.com/file/d/' + v.id + '/view';
+    if (open) { open.href = 'https://drive.google.com/file/d/' + v.id + '/view'; open.textContent = 'فتح في Drive'; }
   }
   if (player) {
     player.classList.remove('hidden');
