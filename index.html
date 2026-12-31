@@ -767,6 +767,7 @@ const STORAGE_DEVICE_KEY = "ae_sec1_2027_device_id";
 const STORAGE_SESSION_KEY = "ae_sec1_2027_active_code";
 const STORAGE_TOKEN_KEY = "ae_sec1_2027_session_token";
 const STORAGE_NAME_KEY = "ae_sec1_2027_student_name";
+const STORAGE_NAME_CODE_KEY = "ae_sec1_2027_student_name_code";
 let loginMode = "code";
 
 let state = {
@@ -1768,7 +1769,7 @@ function unlockApp(label, studentName) {
   document.getElementById('access-gate').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('locked-hide');
   document.body.classList.remove('locked');
-  if (studentName) { try { localStorage.setItem(STORAGE_NAME_KEY, studentName); } catch (e) {} }
+  if (studentName) { try { localStorage.setItem(STORAGE_NAME_KEY, studentName); localStorage.setItem(STORAGE_NAME_CODE_KEY, label || ''); } catch (e) {} }
   const badge = document.getElementById('active-code-badge');
   if (badge) {
     badge.textContent = studentName ? (studentName + ' · ' + label) : label;
@@ -2149,7 +2150,10 @@ function openNameStep() {
   if (err) err.classList.add('hidden');
   const inp = document.getElementById('access-name-input');
   if (inp) {
-    try { inp.value = localStorage.getItem(STORAGE_NAME_KEY) || ''; } catch (e) {}
+    try {
+      const savedFor = localStorage.getItem(STORAGE_NAME_CODE_KEY) || '';
+      inp.value = (savedFor && savedFor === activeCode) ? (localStorage.getItem(STORAGE_NAME_KEY) || '') : '';
+    } catch (e) {}
     setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
   }
 }
@@ -2184,7 +2188,7 @@ async function submitStudentName() {
   try {
     const data = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: name }, 15000);
     if (data && data.ok) {
-      try { localStorage.setItem(STORAGE_NAME_KEY, data.name || name); } catch (e) {}
+      try { localStorage.setItem(STORAGE_NAME_KEY, data.name || name); localStorage.setItem(STORAGE_NAME_CODE_KEY, activeCode || ''); } catch (e) {}
       closeNameStep();
       unlockApp(activeCode, data.name || name);
     } else {
