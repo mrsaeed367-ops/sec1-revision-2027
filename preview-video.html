@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Video guard test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 16px 40px;
+    background: #f8fafc;
+    color: #0f172a;
+    font-family: 'Cairo', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  h1 {
+    margin: 0 0 16px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  .card-title {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .video-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000000;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .video-box video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #000000;
+  }
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  #vg-status {
+    font-size: 13px;
+    color: #475569;
+    min-height: 18px;
+  }
+  .btn-watch {
+    background: #2563eb;
+    color: #ffffff;
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .btn-watch:hover {
+    background: #1d4ed8;
+  }
+  .sample-text p {
+    margin: 0 0 10px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #334155;
+  }
+  .sample-text p:last-child {
+    margin-bottom: 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Video guard test</h1>
+
+  <section class="card">
+    <h2 class="card-title">Present Perfect - المضارع التام</h2>
+    <div class="video-box">
+      <video id="avp-video" controls playsinline preload="none"></video>
+    </div>
+    <div class="controls-row">
+      <div id="vg-status"></div>
+      <button type="button" class="btn-watch" onclick="VideoGuard.play('present_perfect', document.getElementById('avp-video'), document.getElementById('vg-status'))">Watch video</button>
+    </div>
+  </section>
+
+  <section class="card sample-text">
+    <p>We use the present perfect to describe actions that happened at an unspecified time in the past or experiences that remain relevant to the present moment.</p>
+    <p>Students should be able to highlight and read this sample passage normally, while casual copy, cut, and print shortcuts are tested against the guard rules.</p>
+  </section>
+</div>
+
+<script src="video-guard.js?v=1"></script>
+<script>VideoGuard.mount();</script>
+</body>
+</html>
+
