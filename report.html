@@ -124,10 +124,12 @@ function render(r) {
     html += '<div class="empty">لسه مفيش حضور متسجل للطالب ده. الحضور بيبدأ يتسجل لما المستر يفتح الفصل ويعلّم اليوم.</div>';
   } else {
     html += '<div class="grid" style="margin-bottom:10px;">' +
-      '<div class="kpi"><div class="k">نسبة الحضور</div><div class="v">' + ar(at.percent) + '<small>%</small></div></div>' +
-      '<div class="kpi"><div class="k">أيام متسجلة</div><div class="v">' + ar(at.total) + '</div></div>' +
+      '<div class="kpi"><div class="k">نسبة الحضور<br><span style="font-weight:600;font-size:11px;color:#64748B;">(حاضر + متأخر) من الأيام المسجلة</span></div><div class="v">' + ar(at.percent) + '<small>%</small></div></div>' +
+      '<div class="kpi"><div class="k">أيام مسجلة</div><div class="v">' + ar(at.total) + '</div></div>' +
+      '<div class="kpi"><div class="k">حاضر</div><div class="v">' + ar(at.present) + '</div></div>' +
       '<div class="kpi"><div class="k">غايب</div><div class="v">' + ar(at.absent) + '</div></div>' +
       '<div class="kpi"><div class="k">متأخر</div><div class="v">' + ar(at.late) + '</div></div>' +
+      '<div class="kpi"><div class="k">بعذر</div><div class="v">' + ar(at.excused) + '</div></div>' +
       '</div>';
     html += '<table><thead><tr><th>اليوم</th><th>الحالة</th></tr></thead><tbody>' +
       (at.days || []).map(d => '<tr><td>' + esc(d.d) + '</td><td>' + esc(STATUS_AR[d.s] || d.s) + '</td></tr>').join('') +
@@ -143,7 +145,7 @@ function render(r) {
   } else {
     if (g.percent != null) {
       html += '<div class="grid" style="margin-bottom:10px;">' +
-        '<div class="kpi"><div class="k">النسبة</div><div class="v">' + ar(g.percent) + '<small>%</small></div></div>' +
+        '<div class="kpi"><div class="k">النسبة من مجموع الدرجات</div><div class="v">' + ar(g.percent) + '<small>%</small></div></div>' +
         '<div class="kpi"><div class="k">المجموع</div><div class="v">' + ar(g.total) + '<small> / ' + ar(g.max) + '</small></div></div>' +
         '</div>';
     }
@@ -162,7 +164,7 @@ function render(r) {
     html += tp.map(t => {
       const label = TOPIC_AR[t.key] || t.key;
       const cls = t.pct < 50 ? 'low' : (t.pct < 75 ? 'mid' : '');
-      return '<div class="topic"><div class="top"><span>' + esc(label) + '</span><span>' + ar(t.c) + ' من ' + ar(t.a) + ' · ' + ar(t.pct) + '%</span></div>' +
+      return '<div class="topic"><div class="top"><span>' + esc(label) + '</span><span>صح ' + ar(t.c) + ' من ' + ar(t.a) + ' · ' + ar(t.pct) + '%</span></div>' +
         '<div class="bar ' + cls + '"><i style="width:' + Math.max(2, Math.min(100, t.pct)) + '%"></i></div></div>';
     }).join('');
   }
