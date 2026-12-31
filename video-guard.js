@@ -6,7 +6,10 @@
   var FILE_MAP = {
     'gerunds': '54471d6b6a53.mp4',
     'wish': 'de1da90bca60.mp4',
-    'since_for': 'bf0c0391c906.mp4'
+    'since_for': 'bf0c0391c906.mp4',
+    'conditionals': '2fc0b72e6442.mp4',
+    'quantifiers': '61206a11649c.mp4',
+    'passive': '286503ec25ab.mp4'
   };
 
   var blobCache = {};
