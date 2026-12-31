@@ -536,10 +536,7 @@
         syncGlobalStateKey(state.answers, state.done);
       }
 
-      clearRewriteDomAndFeedback();
-      rerenderCurrentTab();
-
-      hidePill();
+      location.reload();
     } catch (_) {}
   }
 
