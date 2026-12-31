@@ -77,6 +77,14 @@ const SECTION_AR = { vocab: 'المفردات', grammar: 'القواعد', rewri
 
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function ar(n) { return String(n == null ? '' : n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); }
+function fmtWhen(s) {
+  s = String(s == null ? '' : s).trim();
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return s;
+  const p = n => (n < 10 ? '0' + n : '' + n);
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + '، ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
 
 function tokenFromUrl() {
   const p = new URLSearchParams(location.search);
@@ -93,7 +101,7 @@ function render(r) {
     : '<p class="name">الاسم لسه مش متسجل</p>';
   const sub = r.nameRegistered
     ? (r.className ? esc(r.className) : '')
-    : 'الطالب لسه مسجلش اسمه على الموقع — كلّم مستر أحمد عشان يتظبط.';
+    : 'الطالب لسه مسجلش اسمه على الموقع — كلّم مستر أحمد إمام عشان يتظبط.';
 
   let html = '';
   html += '<div class="card student">' + nameHtml +
@@ -105,7 +113,7 @@ function render(r) {
   html += '<div class="card"><h2><span class="dot"></span>النشاط على الموقع</h2><div class="grid">' +
     '<div class="kpi"><div class="k">عدد مرات الدخول</div><div class="v">' + ar(a.visits || 0) + '</div></div>' +
     '<div class="kpi"><div class="k">الدقايق على الموقع</div><div class="v">' + ar(a.minutes || 0) + '</div></div>' +
-    '<div class="kpi"><div class="k">آخر دخول</div><div class="v" style="font-size:13px;">' + esc(a.lastSeen || 'لسه مفتحش') + '</div></div>' +
+    '<div class="kpi"><div class="k">آخر دخول</div><div class="v" style="font-size:13px;">' + (fmtWhen(a.lastSeen) || 'لسه مفتحش') + '</div></div>' +
     '<div class="kpi"><div class="k">آخر قسم</div><div class="v" style="font-size:13px;">' + esc(SECTION_AR[a.lastSection] || a.lastSection || '—') + '</div></div>' +
     '</div></div>';
 
