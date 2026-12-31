@@ -2884,10 +2884,52 @@ function showMoreAttendance() {
 
 /* ---------------- leaderboard ---------------- */
 const LB_POLL_MS = 60000;
+const LB_SECTIONS = {
+  vocab: 'المفردات', grammar: 'القواعد', rewrite: 'إعادة الصياغة',
+  hamlet: 'هاملت', poetry: 'القصيدة', exam: 'نموذج الامتحان'
+};
 let lbData = null, lbBusy = false, lbErr = '', lbTimer = null, lbFetchedAt = 0;
 
 function lbNum(n) { return arabicDigits(n == null ? 0 : n); }
-function lbMins(m) { return lbNum(m || 0) + ' دقيقة'; }
+function lbEsc(s) { return escapeHtml(String(s == null ? '' : s)); }
+function lbSection(sec) {
+  const k = String(sec || '').trim().toLowerCase();
+  return LB_SECTIONS[k] || k;
+}
+
+/* Only students who have answered at least one question are on the board, and
+   the order is correct answers, then accuracy, then fewer minutes spent. */
+function lbRanked(rows) {
+  const list = (rows || []).filter(function (e) { return e && Number(e.answered) > 0; });
+  list.sort(function (x, y) {
+    if (Number(y.correct) !== Number(x.correct)) return Number(y.correct) - Number(x.correct);
+    const ax = x.correct / x.answered, ay = y.correct / y.answered;
+    if (ay !== ax) return ay - ax;
+    if (Number(x.minutes || 0) !== Number(y.minutes || 0)) return Number(x.minutes || 0) - Number(y.minutes || 0);
+    return String(x.name).localeCompare(String(y.name));
+  });
+  return list.map(function (e, i) {
+    return {
+      name: e.name,
+      correct: Number(e.correct) || 0,
+      answered: Number(e.answered) || 0,
+      accuracy: Math.round((Number(e.correct) || 0) / Number(e.answered) * 100),
+      minutes: Number(e.minutes) || 0,
+      section: lbSection(e.section),
+      rank: i + 1
+    };
+  });
+}
+
+function lbMine(board) {
+  if (!lbData || !lbData.me || !board.length) return null;
+  const m = lbData.me;
+  for (let i = 0; i < board.length; i++) {
+    const e = board[i];
+    if (e.name === m.name && e.correct === Number(m.correct) && e.answered === Number(m.answered)) return e;
+  }
+  return null;
+}
 
 async function loadBoard(force) {
   /* the board is public: it loads for anyone who opens the tab, signed in or not.
@@ -2921,23 +2963,20 @@ function startBoardPoll() {
 }
 function stopBoardPoll() { if (lbTimer) { clearInterval(lbTimer); lbTimer = null; } }
 
-function lbEsc(s) { return escapeHtml(String(s == null ? '' : s)); }
-function lbAcc(a, answered) { return answered ? Math.round((a / answered) * 100) : 0; }
-
-function lbPodiumCard(e, place) {
+function lbPodiumCard(e, place, mine) {
   const tone = place === 1
     ? { ring: 'border-amber-300', bg: 'bg-amber-50', ink: 'text-amber-700', badge: 'bg-amber-500', h: 'pt-4 pb-4' }
     : place === 2
       ? { ring: 'border-slate-300', bg: 'bg-slate-50', ink: 'text-slate-600', badge: 'bg-slate-400', h: 'pt-3 pb-3' }
       : { ring: 'border-orange-200', bg: 'bg-orange-50', ink: 'text-orange-700', badge: 'bg-orange-600', h: 'pt-3 pb-3' };
   const initials = (e.name || '?').trim().charAt(0);
-  const mine = lbData && lbData.me && lbData.me.rank === e.rank && lbData.me.name === e.name;
   return '<div class="rounded-xl border ' + tone.ring + ' ' + tone.bg + ' ' + tone.h + ' px-2 text-center' + (mine ? ' ring-2 ring-brand-600' : '') + '">' +
     '<div class="mx-auto w-6 h-6 rounded-full ' + tone.badge + ' text-white text-[11px] font-extrabold flex items-center justify-center">' + lbNum(e.rank) + '</div>' +
     '<div class="mx-auto mt-1.5 w-9 h-9 rounded-full bg-white border ' + tone.ring + ' flex items-center justify-center text-sm font-extrabold ' + tone.ink + '">' + lbEsc(initials) + '</div>' +
     '<div class="mt-1.5 text-[11px] font-bold text-slate-900 leading-tight" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + lbEsc(e.name) + '</div>' +
-    '<div class="text-lg font-extrabold text-slate-900 leading-tight">' + lbNum(e.correct) + '</div>' +
-    '<div class="text-[10px] text-slate-500 leading-tight">' + lbNum(e.answered) + ' سؤال · ' + lbNum(e.minutes) + ' د</div>' +
+    '<div class="text-lg font-extrabold text-slate-900 leading-tight">' + lbNum(e.correct) + '<span class="text-[11px] font-bold text-slate-400">/' + lbNum(e.answered) + '</span></div>' +
+    '<div class="text-[10px] text-slate-500 leading-tight">' + lbNum(e.accuracy) + '% · ' + lbNum(e.minutes) + ' د</div>' +
+    (e.section ? '<div class="mt-1 inline-block rounded bg-white/70 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">' + lbEsc(e.section) + '</div>' : '') +
     '</div>';
 }
 
@@ -2955,7 +2994,7 @@ function renderBoard() {
     if (lbErr) errBox.textContent = lbErr;
   }
   if (!lbData) {
-    if (loading) loading.classList.toggle('hidden', false);
+    if (loading) loading.classList.remove('hidden');
     podium.innerHTML = '';
     list.innerHTML = '';
     list.classList.add('hidden');
@@ -2965,10 +3004,10 @@ function renderBoard() {
   }
   if (loading) loading.classList.add('hidden');
 
-  const board = lbData.board || [];
-  const me = lbData.me || null;
-
+  const board = lbRanked(lbData.board);
+  const me = lbMine(board);
   list.classList.remove('hidden');
+
   if (!board.length) {
     podium.innerHTML = '';
     list.innerHTML = '';
@@ -2979,7 +3018,7 @@ function renderBoard() {
   }
   if (empty) empty.classList.add('hidden');
 
-  /* my standing */
+  /* my standing — only for a signed-in student the server recognised */
   if (meBox) {
     if (!me) {
       meBox.classList.add('hidden');
@@ -2990,9 +3029,9 @@ function renderBoard() {
       set('lb-me-name', me.name || '');
       set('lb-me-correct', lbNum(me.correct));
       set('lb-me-answered', lbNum(me.answered));
-      set('lb-me-acc', me.answered ? lbAcc(me.correct, me.answered) + '%' : '—');
+      set('lb-me-acc', me.answered ? me.accuracy + '%' : '—');
       set('lb-me-mins', lbNum(me.minutes));
-      const above = board.filter(function (e) { return e.rank === me.rank - 1; })[0] || null;
+      const above = board[me.rank - 2] || null;
       const bar = document.getElementById('lb-me-bar');
       const next = document.getElementById('lb-me-next');
       if (me.rank === 1) {
@@ -3017,29 +3056,32 @@ function renderBoard() {
   /* podium: second, first, third */
   const top = board.slice(0, 3);
   let podiumHtml = '';
-  if (top[1]) podiumHtml += lbPodiumCard(top[1], 2);
-  if (top[0]) podiumHtml += lbPodiumCard(top[0], 1);
-  if (top[2]) podiumHtml += lbPodiumCard(top[2], 3);
+  if (top[1]) podiumHtml += lbPodiumCard(top[1], 2, me && me.rank === top[1].rank);
+  if (top[0]) podiumHtml += lbPodiumCard(top[0], 1, me && me.rank === top[0].rank);
+  if (top[2]) podiumHtml += lbPodiumCard(top[2], 3, me && me.rank === top[2].rank);
   podium.innerHTML = podiumHtml;
 
-  /* ranks 4+ */
+  /* ranks 4 and below */
   const rest = board.slice(3);
-  if (!rest.length) { list.innerHTML = ''; return; }
+  if (!rest.length) { list.innerHTML = ''; list.classList.add('hidden'); return; }
   const head = '<div class="flex items-center gap-3 px-4 py-2 bg-slate-50 border-b border-slate-200 text-[10px] font-semibold text-slate-500">' +
     '<span class="w-7 shrink-0 text-center">#</span>' +
     '<span class="min-w-0 flex-1">الاسم</span>' +
     '<span class="shrink-0">صح</span>' +
     '<span class="w-11 shrink-0 text-left">دقة</span>' +
-    '<span class="w-14 shrink-0 text-left">وقت</span>' +
+    '<span class="w-12 shrink-0 text-left">وقت</span>' +
     '</div>';
   list.innerHTML = head + rest.map(function (e) {
-    const mine = me && me.rank === e.rank && me.name === e.name;
+    const mine = me && me.rank === e.rank;
     return '<div class="flex items-center gap-3 px-4 py-2.5 border-b border-slate-100 last:border-0' + (mine ? ' bg-brand-50' : '') + '">' +
       '<span class="w-7 shrink-0 text-center text-xs font-bold ' + (mine ? 'text-brand-700' : 'text-slate-400') + '">' + lbNum(e.rank) + '</span>' +
-      '<span class="min-w-0 flex-1 truncate text-[13px] ' + (mine ? 'font-bold text-slate-900' : 'text-slate-700') + '">' + lbEsc(e.name) + '</span>' +
-      '<span class="shrink-0 text-sm font-extrabold text-slate-900">' + lbNum(e.correct) + '</span>' +
-      '<span class="w-11 shrink-0 text-left text-[11px] text-slate-500">' + (e.answered ? lbNum(lbAcc(e.correct, e.answered)) + '%' : '—') + '</span>' +
-      '<span class="w-14 shrink-0 text-left text-[11px] text-slate-500">' + lbNum(e.minutes) + ' د</span>' +
+      '<div class="min-w-0 flex-1">' +
+        '<div class="truncate text-[13px] ' + (mine ? 'font-bold text-slate-900' : 'text-slate-700') + '">' + lbEsc(e.name) + '</div>' +
+        (e.section ? '<div class="text-[10px] text-slate-400">' + lbEsc(e.section) + '</div>' : '') +
+      '</div>' +
+      '<span class="shrink-0 text-sm font-extrabold text-slate-900">' + lbNum(e.correct) + '<span class="text-[11px] font-bold text-slate-400">/' + lbNum(e.answered) + '</span></span>' +
+      '<span class="w-11 shrink-0 text-left text-[11px] text-slate-500">' + lbNum(e.accuracy) + '%</span>' +
+      '<span class="w-12 shrink-0 text-left text-[11px] text-slate-500">' + lbNum(e.minutes) + ' د</span>' +
       '</div>';
   }).join('');
 }
