@@ -413,6 +413,11 @@
           لكل طالب لينك خاص بولي أمره، بيتفتح من غير كود دخول. اللينك عشوائي وطويل، ومحدش يقدر يوصله من كود الطالب.
           ابعت اللينك بنفسك على واتساب. لو اللينك اتشير في أي مكان، اضغط «إيقاف» ويعمل واحد جديد.
         </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <button type="button" id="cls-rep-bulk" onclick="clsMakeAllLinks()" style="padding:10px 16px;border-radius:9px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">اعمل لينكات لكل الفصل</button>
+          <span id="cls-rep-bulk-msg" style="font-size:12px;color:#475569;font-weight:700;"></span>
+        </div>
+        <div id="cls-rep-bulk-out"></div>
         <div id="cls-rep-list" style="font-size:13px;">…</div>
         <div style="margin-top:10px;font-size:11px;color:#94A3B8;line-height:1.9;">التقرير فيه اللي الموقع سجّله واللي حضرتك كتبته في الملاحظة. ابعت اللينك لولي أمر الطالب ده لوحده — مش في جروب، عشان أولياء الأمور ما يقارنوش ولادهم ببعض.</div>
       </div>
@@ -1601,6 +1606,56 @@ function repMsg(code, text, bad) {
   if (!el) return;
   el.textContent = text;
   el.style.color = bad ? '#B91C1C' : '#065F46';
+}
+
+async function clsMakeAllLinks() {
+  const btn = document.getElementById('cls-rep-bulk');
+  const msg = document.getElementById('cls-rep-bulk-msg');
+  const out = document.getElementById('cls-rep-bulk-out');
+  const todo = (repState.students || []).filter(function (s) { return !s.token || s.revoked; });
+  if (!todo.length) { if (msg) msg.textContent = 'كل الطلبة عندهم لينك شغال بالفعل.'; return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري العمل…'; }
+  const made = [];
+  let fail = 0;
+  for (let i = 0; i < todo.length; i++) {
+    const s = todo[i];
+    if (msg) msg.textContent = 'بيتعمل ' + (i + 1) + ' من ' + todo.length + '…';
+    try {
+      const data = await clsApi({ action: 'report_admin', op: s.token ? 'rotate' : 'create', code: s.code, name: s.name || '' });
+      if (data && data.ok && data.token) {
+        s.token = data.token; s.revoked = false;
+        made.push({ name: s.name || s.code, code: s.code, link: repLink(data.token) });
+      } else fail++;
+    } catch (e) { fail++; }
+  }
+  if (btn) { btn.disabled = false; btn.textContent = 'اعمل لينكات لكل الفصل'; }
+  if (msg) msg.textContent = 'اتعمل ' + made.length + ' لينك' + (fail ? (' · فشل ' + fail) : '');
+  clsRenderReports();
+  clsRenderBulkLinks(made);
+}
+
+function clsRenderBulkLinks(list) {
+  const out = document.getElementById('cls-rep-bulk-out');
+  if (!out) return;
+  if (!list.length) { out.innerHTML = ''; return; }
+  clsState.repBulkText = list.map(function (r) { return r.name + ' — ' + r.link; }).join('\n');
+  out.innerHTML = '<div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:10px;margin-bottom:10px;">' +
+    '<div style="font-size:12px;font-weight:800;color:#065F46;margin-bottom:6px;">' + list.length + ' لينك جاهز — كل واحد لولي أمره</div>' +
+    '<div style="max-height:220px;overflow:auto;font-size:12px;line-height:1.9;color:#0F172A;">' +
+    list.map(function (r) { return '<div>' + esc(r.name) + ' — <span style="font-family:ui-monospace,monospace;font-size:11px;">' + esc(r.link) + '</span></div>'; }).join('') +
+    '</div><button type="button" onclick="clsCopyBulkLinks()" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">انسخ اللينكات كلها</button></div>';
+}
+
+function clsCopyBulkLinks() {
+  const text = clsState.repBulkText || '';
+  if (!text) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { const b = document.querySelector('#cls-rep-bulk-out button'); if (b) b.textContent = 'اتنسخ ✓'; }).catch(function () { window.prompt('انسخ اللينكات:', text); });
+      return;
+    }
+  } catch (e) {}
+  window.prompt('انسخ اللينكات:', text);
 }
 
 function clsCopy(text, code) {
