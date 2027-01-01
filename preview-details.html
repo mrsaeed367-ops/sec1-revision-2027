@@ -2630,6 +2630,8 @@ function openEditStudentDetails() {
 
   if (errEl) errEl.classList.add('hidden');
   if (skip) skip.classList.add('hidden');
+  var gateEl = document.getElementById('access-gate');
+  if (gateEl) { gateEl.style.display = 'flex'; gateEl.classList.remove('hidden'); }
 
   if (nameInp) nameInp.value = cached.name || readExistingSavedName(activeCode) || '';
   if (schoolInp) schoolInp.value = cached.school || '';
