@@ -124,18 +124,22 @@ tailwind.config = {
 
       <div id="panel-name" class="hidden space-y-3">
         <div class="space-y-1">
-          <h2 class="ar text-sm font-semibold text-slate-900">اكتب اسمك</h2>
-          <p class="ar text-xs text-slate-500">الاسم بيظهر للمستر مع الكود.</p>
+          <h2 class="ar text-sm font-semibold text-slate-900">اكتب اسمك ورقم موبايلك</h2>
+          <p class="ar text-xs text-slate-500">الاسم ورقم الموبايل مطلوبين، مش هتقدر تبدأ من غيرهم. الاسم بيظهر للمستر مع الكود.</p>
         </div>
         <div>
+          <label for="access-name-input" class="ar block text-xs font-medium text-slate-700 mb-1.5">اسم الطالب</label>
           <input id="access-name-input" type="text" autocomplete="name" spellcheck="false" aria-label="اسم الطالب" placeholder="مثال: أحمد محمد علي"
             class="ar w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-sm text-slate-900" />
+        </div>
+        <div>
+          <label for="access-phone-input" class="ar block text-xs font-medium text-slate-700 mb-1.5">رقم الموبايل</label>
+          <input id="access-phone-input" type="tel" inputmode="numeric" autocomplete="tel" spellcheck="false" aria-label="رقم الموبايل" placeholder="01xxxxxxxxx" dir="ltr"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none text-center font-mono text-sm tracking-wider text-slate-900" />
         </div>
         <div id="access-name-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium ar"></div>
         <button id="access-name-btn" type="button" onclick="submitStudentName()"
           class="ar w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">دخول</button>
-        <button id="access-name-skip" type="button" onclick="skipStudentName()"
-          class="ar hidden w-full py-2 rounded-lg border border-slate-300 text-slate-600 font-medium text-xs">دخول بدون حفظ الاسم</button>
       </div>
       </div>
 
@@ -864,6 +868,7 @@ function openWindowOn() { return Date.now() < OPEN_WINDOW_UNTIL_MS; }
 const STORAGE_TOKEN_KEY = "ae_sec1_2027_session_token";
 const STORAGE_NAME_KEY = "ae_sec1_2027_student_name";
 const STORAGE_NAME_CODE_KEY = "ae_sec1_2027_student_name_code";
+const STORAGE_PHONE_KEY = "ae_sec1_2027_student_phone";
 let loginMode = "code";
 
 let state = {
@@ -2356,7 +2361,7 @@ async function handleAccessSubmit(e) {
       lastPingAt = Date.now();
       activeToken = data.token;
       activeCode = data.code || label;
-      if (data.needsName) { openNameStep(); return; }
+      if (data.needsName || data.needsPhone) { openNameStep(data.student || ''); return; }
       unlockApp(data.code || label, data.student || '');
     } else {
       showGateError((data && data.message) || 'الكود غير صحيح أو مستخدم على جهاز آخر.');
@@ -2429,7 +2434,16 @@ async function submitPreviewPass() {
 }
 
 /* ---------------- student name step ---------------- */
-function openNameStep() {
+/* Egyptian mobile: 010/011/012/015 and 11 digits. Accepts +20 / 0020 / 20 forms. */
+function normalizeEgyptPhone(raw) {
+  let s = String(raw || '').replace(/[\s\-()]/g, '');
+  if (!s) return '';
+  if (s.indexOf('+20') === 0) s = '0' + s.slice(3);
+  else if (s.indexOf('0020') === 0) s = '0' + s.slice(4);
+  else if (s.length === 12 && s.indexOf('20') === 0) s = '0' + s.slice(2);
+  return /^01[0125][0-9]{8}$/.test(s) ? s : '';
+}
+function openNameStep(prefillName) {
   const form = document.getElementById('access-form');
   const modeRow = document.getElementById('login-mode-row');
   const roleTabs = document.getElementById('signin-role-tabs');
@@ -2445,13 +2459,19 @@ function openNameStep() {
   const err = document.getElementById('access-error');
   if (err) err.classList.add('hidden');
   const inp = document.getElementById('access-name-input');
+  const ph = document.getElementById('access-phone-input');
   if (inp) {
     try {
       const savedFor = localStorage.getItem(STORAGE_NAME_CODE_KEY) || '';
-      inp.value = (savedFor && savedFor === activeCode) ? (localStorage.getItem(STORAGE_NAME_KEY) || '') : '';
+      const saved = (savedFor && savedFor === activeCode) ? (localStorage.getItem(STORAGE_NAME_KEY) || '') : '';
+      inp.value = prefillName || saved || '';
     } catch (e) {}
-    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
   }
+  if (ph) {
+    try { ph.value = localStorage.getItem(STORAGE_PHONE_KEY) || ''; } catch (e) {}
+  }
+  const first = (inp && !inp.value) ? inp : (ph || inp);
+  setTimeout(function () { try { if (first) first.focus(); } catch (e) {} }, 80);
 }
 
 function closeNameStep() {
@@ -2471,40 +2491,45 @@ function closeNameStep() {
 
 async function submitStudentName() {
   const inp = document.getElementById('access-name-input');
+  const phEl = document.getElementById('access-phone-input');
   const btn = document.getElementById('access-name-btn');
   const errEl = document.getElementById('access-name-error');
-  const skip = document.getElementById('access-name-skip');
   const name = (inp && inp.value ? inp.value : '').trim().replace(/\s+/g, ' ');
+  const phone = normalizeEgyptPhone(phEl ? phEl.value : '');
   errEl.classList.add('hidden');
   if (!name) { errEl.textContent = 'اكتب اسمك الأول.'; errEl.classList.remove('hidden'); if (inp) inp.focus(); return; }
   if (name.length < 3) { errEl.textContent = 'الاسم قصير. اكتب اسمك كامل.'; errEl.classList.remove('hidden'); if (inp) inp.focus(); return; }
+  if (!(phEl && phEl.value.trim())) { errEl.textContent = 'اكتب رقم موبايلك.'; errEl.classList.remove('hidden'); if (phEl) phEl.focus(); return; }
+  if (!phone) { errEl.textContent = 'رقم الموبايل مش صح. اكتب رقم مصري ١١ رقم يبدأ بـ ٠١٠ أو ٠١١ أو ٠١٢ أو ٠١٥.'; errEl.classList.remove('hidden'); if (phEl) phEl.focus(); return; }
   btn.disabled = true;
   const oldLabel = btn.textContent;
   btn.textContent = '...';
   try {
-    const data = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: name }, 15000);
+    const data = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: name, phone: phone }, 15000);
     if (data && data.ok) {
-      try { localStorage.setItem(STORAGE_NAME_KEY, data.name || name); localStorage.setItem(STORAGE_NAME_CODE_KEY, activeCode || ''); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_NAME_KEY, data.name || name);
+        localStorage.setItem(STORAGE_NAME_CODE_KEY, activeCode || '');
+        localStorage.setItem(STORAGE_PHONE_KEY, data.phone || phone);
+      } catch (e) {}
       closeNameStep();
       unlockApp(activeCode, data.name || name);
     } else {
-      errEl.textContent = (data && data.message) || 'مش قادر أحفظ الاسم دلوقتي. جرّب تاني.';
+      errEl.textContent = (data && data.message) || 'مش قادر أحفظ بياناتك دلوقتي. جرّب تاني.';
       errEl.classList.remove('hidden');
-      if (skip) skip.classList.remove('hidden');
     }
   } catch (e) {
     errEl.textContent = 'تعذر الاتصال. جرّب تاني.';
     errEl.classList.remove('hidden');
-    if (skip) skip.classList.remove('hidden');
   } finally {
     btn.disabled = false;
     btn.textContent = oldLabel || 'دخول';
   }
 }
 
+/* No skipping: a student starts only after a name and a phone are saved. */
 function skipStudentName() {
-  closeNameStep();
-  unlockApp(activeCode, '');
+  openNameStep();
 }
 
 /* ---------------- student feedback ---------------- */
@@ -2596,18 +2621,19 @@ async function initAccessGate() {
       lastPingAt = Date.now();
       activeToken = data.token || savedToken;
       activeCode = data.code || savedLabel;
-      if (data.needsName) {
-        let savedName = '';
+      if (data.needsName || data.needsPhone) {
+        let savedName = '', savedPhone = '';
         try {
           savedName = (localStorage.getItem(STORAGE_NAME_CODE_KEY) === activeCode) ? (localStorage.getItem(STORAGE_NAME_KEY) || '') : '';
+          savedPhone = localStorage.getItem(STORAGE_PHONE_KEY) || '';
         } catch (e6) {}
-        if (savedName) {
+        if (savedName && savedPhone) {
           try {
-            const sn = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: savedName }, 15000);
+            const sn = await callApi({ action: 'setname', code: activeCode, token: activeToken, name: savedName, phone: savedPhone }, 15000);
             if (sn && sn.ok) { unlockApp(activeCode, sn.name || savedName); return; }
           } catch (e7) {}
         }
-        openNameStep();
+        openNameStep(data.student || savedName || '');
         return;
       }
       unlockApp(data.code || savedLabel, data.student || '');
@@ -2661,7 +2687,7 @@ async function tryOpenWindowLogin() {
       lastPingAt = Date.now();
       activeToken = data.token;
       activeCode = data.code || '';
-      if (data.needsName) { openNameStep(); return; }
+      if (data.needsName || data.needsPhone) { openNameStep(data.student || ''); return; }
       unlockApp(activeCode, data.student || '');
       return;
     }
