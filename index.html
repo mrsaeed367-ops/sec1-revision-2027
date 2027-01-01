@@ -79,6 +79,9 @@ tailwind.config = {
       </div>
 
       <div id="panel-student" class="space-y-4">
+      <div id="open-window-note" class="hidden rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800 font-medium ar">
+        الموقع مفتوح للجميع النهاردة لحد ٢ يناير ٨:١٥ م. مش محتاج كود، اكتب اسمك وابدأ.
+      </div>
       <div id="signin-intro" class="space-y-1">
         <h2 class="text-sm font-semibold text-slate-900">Student Sign In</h2>
         <p class="ar text-xs text-slate-500">ادخل بكود التفعيل اللي خدته من المستر. الحساب بيفتح على جهاز واحد بس في نفس الوقت.</p>
@@ -854,6 +857,10 @@ const SPEAKER_ICON = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
 const ACCESS_API_URL = "https://script.google.com/macros/s/AKfycbwsX_c8v9avn_6WhrMnjVULjmh1jKu4l07TqieIubZ5iDYDt2QeUjJ68dmVDQtXdvsVdA/exec";
 const STORAGE_DEVICE_KEY = "ae_sec1_2027_device_id";
 const STORAGE_SESSION_KEY = "ae_sec1_2027_active_code";
+/* 24-hour open window: no activation code needed before this moment.
+   2 Jan 2027, 20:15 Cairo (UTC+2). The server enforces the same moment. */
+const OPEN_WINDOW_UNTIL_MS = Date.parse('2027-01-02T18:15:00Z');
+function openWindowOn() { return Date.now() < OPEN_WINDOW_UNTIL_MS; }
 const STORAGE_TOKEN_KEY = "ae_sec1_2027_session_token";
 const STORAGE_NAME_KEY = "ae_sec1_2027_student_name";
 const STORAGE_NAME_CODE_KEY = "ae_sec1_2027_student_name_code";
@@ -2620,6 +2627,53 @@ async function initAccessGate() {
   }
 }
 
+/* 24-hour open window: walk in with no code. The server opens a guest row for
+   this device, so the session, the name, the score and the minutes are recorded
+   exactly as they are for a code. After the window the server refuses guests. */
+async function tryOpenWindowLogin() {
+  if (!openWindowOn()) return;
+  let savedToken = '';
+  try { savedToken = localStorage.getItem(STORAGE_TOKEN_KEY) || ''; } catch (e) {}
+  if (savedToken) return;
+  const note = document.getElementById('open-window-note');
+  if (note) note.classList.remove('hidden');
+  const intro = document.getElementById('signin-intro');
+  if (intro) intro.classList.add('hidden');
+  const btn = document.getElementById('access-submit-btn');
+  if (btn) btn.disabled = true;
+  try {
+    const data = await callApi({
+      action: 'login',
+      device: getOrCreateDeviceId(),
+      deviceInfo: getDeviceInfo(),
+      hw: getHardwareId(),
+      hwc: getHardwareCore(),
+      score: getScoreSummary(),
+      section: state.tab,
+      topics: getTopicTally()
+    }, 20000);
+    if (data && data.ok && data.token) {
+      try {
+        localStorage.setItem(STORAGE_TOKEN_KEY, data.token);
+        localStorage.setItem(STORAGE_SESSION_KEY, data.code || '');
+      } catch (e2) {}
+      showOfflineNotice('');
+      lastPingAt = Date.now();
+      activeToken = data.token;
+      activeCode = data.code || '';
+      if (data.needsName) { openNameStep(); return; }
+      unlockApp(activeCode, data.student || '');
+      return;
+    }
+    if (data && data.signedOut) { try { localStorage.removeItem(STORAGE_TOKEN_KEY); } catch (e3) {} }
+    showGateError((data && data.message) || 'تعذر فتح الموقع دلوقتي. اكتب الكود أو حدّث الصفحة.');
+  } catch (err) {
+    showGateError('تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحدّث الصفحة.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 /* ---------------- question bank from the server ---------------- */
 const QBANK_KEY = 'ae_sec1_2027_qbank_v2';
 const QBANK_TTL_MS = 15 * 60 * 1000;
@@ -3356,6 +3410,7 @@ function renderBoard() {
 }
 
 initAccessGate();
+tryOpenWindowLogin();
 initGrammarFilters();
 updateTabCounts();
 renderAhmedVideos();
