@@ -1,18 +1,38 @@
 (function () {
   'use strict';
 
-  var VIDEO_BASE = 'v/';
+  var VIDEO_BASE = '';
   var MAX_BLOB_BYTES = 40 * 1024 * 1024;
   var FILE_MAP = {
-    'gerunds': '54471d6b6a53.mp4',
-    'wish': 'de1da90bca60.mp4',
-    'since_for': 'bf0c0391c906.mp4',
-    'conditionals': '2fc0b72e6442.mp4',
-    'quantifiers': '61206a11649c.mp4',
-    'passive': '286503ec25ab.mp4',
-    'past_perfect': 'eed9de82d242.mp4',
-    'used_to': '9155881cadcf.mp4',
-    'past_cont': '93e69884d64c.mp4'
+    'gerunds': 'v/54471d6b6a53.mp4',
+    'wish': 'v/de1da90bca60.mp4',
+    'since_for': 'v/bf0c0391c906.mp4',
+    'conditionals': 'v/2fc0b72e6442.mp4',
+    'quantifiers': 'v/61206a11649c.mp4',
+    'passive': 'v/286503ec25ab.mp4',
+    'past_perfect': 'v/eed9de82d242.mp4',
+    'used_to': 'v/9155881cadcf.mp4',
+    'past_cont': 'v/93e69884d64c.mp4',
+    'present_perfect': 'videos/present_perfect_720p.mp4',
+    'future_forms': 'videos/future_forms_720p.mp4',
+    'general_patterns': 'videos/general_patterns_720p.mp4',
+    'modals_deduction': 'videos/modals_deduction_720p.mp4',
+    'question_tags': 'videos/question_tags_720p.mp4',
+    'negation': 'videos/negation_720p.mp4',
+    'past_perfect_cont': 'videos/past_perfect_cont_720p.mp4',
+    'hamlet_chars': 'videos/hamlet_characters_720p.mp4',
+    'essay': 'videos/essay_writing_720p.mp4',
+    'dialogue': 'videos/dialogue_writing_720p.mp4',
+    'quotations': 'videos/quotation_comment_720p.mp4',
+    'poetry_terms': 'videos/poetry_terms_720p.mp4',
+    'on_his_blindness': 'videos/on_his_blindness_720p.mp4'
+  };
+  var POSTER_MAP = {
+    'hamlet_chars': 'posters/hamlet_characters_720p.jpg',
+    'essay': 'posters/essay_writing_720p.jpg',
+    'dialogue': 'posters/dialogue_writing_720p.jpg',
+    'quotations': 'posters/quotation_comment_720p.jpg',
+    'on_his_blindness': 'posters/on_his_blindness_720p.jpg'
   };
 
   var blobCache = {};
@@ -74,7 +94,7 @@
 
   function setPosterIfMissing(key, videoEl) {
     if (!videoEl.poster) {
-      videoEl.setAttribute('poster', 'posters/' + key + '_720p.jpg');
+      videoEl.setAttribute('poster', POSTER_MAP[key] || ('posters/' + key + '_720p.jpg'));
     }
   }
 
