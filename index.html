@@ -1230,11 +1230,11 @@ function closePoemVideo() {
 }
 
 const SECTION_VIDEOS = {
-  essay:        { en: 'Essay Writing', ar: 'كتابة الموضوع', dur: '2:33', poster: 'posters/essay_writing_720p.jpg' },
-  dialogue:     { en: 'Dialogue Writing', ar: 'كتابة الحوار', dur: '1:54', poster: 'posters/dialogue_writing_720p.jpg' },
-  quotations:   { en: 'Comment on Two Quotations', ar: 'التعليق على اقتباسين', dur: '2:20', poster: 'posters/quotation_comment_720p.jpg' },
-  hamlet_chars: { en: 'Hamlet: The Characters', ar: 'شخصيات هاملت', dur: '2:20', poster: 'posters/hamlet_characters_720p.jpg' },
-  poetry_terms: { en: 'Poetry Terms', ar: 'مصطلحات الشعر', dur: '2:16', poster: 'posters/poetry_terms_720p.jpg' }
+  essay:        { local: true, en: 'Essay Writing', ar: 'كتابة الموضوع', dur: '2:33', poster: 'posters/essay_writing_720p.jpg' },
+  dialogue:     { local: true, en: 'Dialogue Writing', ar: 'كتابة الحوار', dur: '1:54', poster: 'posters/dialogue_writing_720p.jpg' },
+  quotations:   { local: true, en: 'Comment on Two Quotations', ar: 'التعليق على اقتباسين', dur: '2:20', poster: 'posters/quotation_comment_720p.jpg' },
+  hamlet_chars: { local: true, en: 'Hamlet: The Characters', ar: 'شخصيات هاملت', dur: '2:20', poster: 'posters/hamlet_characters_720p.jpg' },
+  poetry_terms: { local: true, en: 'Poetry Terms', ar: 'مصطلحات الشعر', dur: '2:16', poster: 'posters/poetry_terms_720p.jpg' }
 };
 
 function sectionVideoHtml(key) {
@@ -1259,7 +1259,7 @@ function sectionVideoHtml(key) {
         </span>
       </div>
       <div id="svp-${key}-status" class="px-3 py-1 text-[11px] text-slate-300 bg-slate-900/90 empty:hidden"></div>
-      ${guarded ? `<video id="svp-${key}-video" controls playsinline preload="metadata" controlsList="nodownload" poster="${escapeHtml(v.poster || '')}" class="w-full block bg-black" style="max-height:70vh">
+      ${v.local ? `<video id="svp-${key}-video" controls playsinline preload="metadata" controlsList="nodownload" poster="${escapeHtml(v.poster || '')}" class="w-full block bg-black" style="max-height:70vh">
         
       </video>
       <div class="p-2 bg-slate-900">
@@ -1288,7 +1288,7 @@ function openSectionVideo(key) {
   const frame = document.getElementById('svp-' + key + '-frame');
   const vid = document.getElementById('svp-' + key + '-video');
   if (title) title.textContent = v.en + ' \u2014 ' + v.ar + ' (' + v.dur + ')';
-  if (window.VideoGuard && VideoGuard.has(key)) {
+  if (v.local) {
     if (ext) { ext.href = '#'; ext.classList.add('hidden'); }
     if (vid) {
       VideoGuard.play(key, vid, status);
