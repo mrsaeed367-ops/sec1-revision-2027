@@ -1051,7 +1051,7 @@ function initGrammarFilters() {
       </div>
       <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
         <button onclick="filterGrammarTopic('${v.filter || k}')" class="text-slate-600 hover:text-slate-900 font-medium">Filter questions</button>
-        <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="text-brand-600 hover:underline font-semibold">Watch (${escapeHtml(v.video_duration)}) &rarr;</a>
+        <button type="button" onclick="openTopicVideo('${k}')" class="text-brand-600 hover:underline font-semibold">Watch (${escapeHtml(v.video_duration)}) &rarr;</button>
       </div>
     </div>`).join('');
 }
