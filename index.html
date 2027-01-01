@@ -497,6 +497,28 @@ tailwind.config = {
       </div>
 
       <!-- CHARACTERS -->
+      <div class="bg-white rounded-lg border border-slate-200 p-4 space-y-3" id="hamlet-summary-card">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm font-bold text-slate-900">Hamlet — the whole story, Acts I, II and III</h2>
+          <span class="ar text-xs text-slate-500">هاملت — القصة كاملة بالترتيب (الفصول ١–٣)</span>
+        </div>
+        <button type="button" onclick="openHamletSummary()" class="w-full text-left bg-white border border-slate-200 rounded-md p-3.5 flex flex-col gap-1.5 hover:border-brand-600 hover:shadow-sm transition">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-xs font-bold text-slate-900 leading-snug">Hamlet — the whole story in order</span>
+            <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">11:07</span>
+          </div>
+          <span class="ar text-xs text-slate-600">القصة كاملة بالترتيب مع خريطة العلاقات بين الشخصيات — إنجليزي ثم عربي</span>
+          <span class="text-[11px] font-semibold text-brand-600 mt-0.5">شاهد الشرح &rarr;</span>
+        </button>
+        <div id="hamlet-summary-player" class="hidden rounded-lg overflow-hidden border border-slate-300 bg-slate-950">
+          <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs text-slate-200 bg-slate-900">
+            <span class="font-medium">Hamlet — Acts I–III</span>
+            <button type="button" onclick="closeHamletSummary()" class="px-2 py-0.5 rounded border border-slate-600 text-slate-200 font-medium">إغلاق</button>
+          </div>
+          <video id="hamlet-summary-video" controls playsinline preload="none" controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback class="w-full block bg-black" style="max-height:70vh"></video>
+          <div id="hamlet-summary-status" class="px-3 py-1 text-[11px] text-slate-300 bg-slate-900/90 empty:hidden"></div>
+        </div>
+      </div>
       <div class="bg-white rounded-lg border border-slate-200 p-4 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h2 class="text-sm font-bold text-slate-900">Characters — who they are and what they want</h2>
@@ -1382,6 +1404,24 @@ function renderRewrite() {
   }).join('');
 }
 
+function openHamletSummary() {
+  var wrap = document.getElementById('hamlet-summary-player');
+  var vid = document.getElementById('hamlet-summary-video');
+  var st = document.getElementById('hamlet-summary-status');
+  if (wrap) wrap.classList.remove('hidden');
+  if (vid && window.VideoGuard && VideoGuard.has('hamlet_summary')) {
+    VideoGuard.play('hamlet_summary', vid, st);
+  }
+  if (wrap) { try { wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+}
+
+function closeHamletSummary() {
+  var wrap = document.getElementById('hamlet-summary-player');
+  var vid = document.getElementById('hamlet-summary-video');
+  if (vid) { try { vid.pause(); } catch (e) {} }
+  if (wrap) wrap.classList.add('hidden');
+}
+
 function renderHamletVideos() {
   const wrap = document.getElementById('hamlet-video-cards');
   if (!wrap || !DATA.hamlet_videos) return;
@@ -1996,6 +2036,20 @@ function unlockApp(label, studentName) {
   document.getElementById('app-shell').classList.remove('locked-hide');
   document.body.classList.remove('locked');
   if (studentName) { try { localStorage.setItem(STORAGE_NAME_KEY, studentName); localStorage.setItem(STORAGE_NAME_CODE_KEY, label || ''); } catch (e) {} }
+  try {
+    const tabParam = new URLSearchParams(location.search).get('tab');
+    if (tabParam) {
+      setTimeout(function () {
+        try {
+          switchTab(tabParam);
+          if (tabParam === 'hamlet') {
+            const c = document.getElementById('hamlet-summary-card');
+            if (c) c.scrollIntoView({ block: 'start' });
+          }
+        } catch (e) {}
+      }, 300);
+    }
+  } catch (e) {}
   const badge = document.getElementById('active-code-badge');
   if (badge) {
     badge.textContent = studentName ? (studentName + ' · ' + label) : label;
