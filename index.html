@@ -1225,7 +1225,7 @@ function sectionVideoHtml(key) {
       </div>
       <div id="svp-${key}-status" class="px-3 py-1 text-[11px] text-slate-300 bg-slate-900/90 empty:hidden"></div>
       ${v.file ? `<video id="svp-${key}-video" controls playsinline preload="metadata" controlsList="nodownload" poster="${escapeHtml(v.poster || '')}" class="w-full block bg-black" style="max-height:70vh">
-        ${guarded ? '' : `<source src="${escapeHtml(v.file)}" type="video/mp4">`}
+        
       </video>
       <div class="p-2 bg-slate-900">
         <button type="button" id="svp-${key}-fs" onclick="fullscreenSectionVideo('${key}')" class="w-full flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded-md border border-brand-600 bg-brand-50 text-brand-700 font-semibold">&#9974; شاهد بالحجم الكامل</button>
@@ -1259,7 +1259,7 @@ function openSectionVideo(key) {
       if (window.VideoGuard && VideoGuard.has(key)) {
         VideoGuard.play(key, vid, status);
       } else {
-        try { vid.currentTime = 0; const pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+        try { vid.src = v.file; vid.currentTime = 0; const pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
       }
     }
   } else {
