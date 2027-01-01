@@ -4,7 +4,8 @@
 
   var TESTER_TOKENS = {
     '173fe94426fbe3eabb9cefd3b22cebf8': 'Atef',
-    'b887bac395a8f7b3e02e2b1d2467cf6b': 'Suad'
+    'b887bac395a8f7b3e02e2b1d2467cf6b': 'Suad',
+    'ab30223ade69fe0160023d4a773db0cc': 'Ahmed (owner test)'
   };
   var LOCAL_SENTINEL = 'TESTER-LOCAL';
   var BADGE_TEXT = 'TESTER';
