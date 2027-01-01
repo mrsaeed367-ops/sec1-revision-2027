@@ -25,7 +25,8 @@
     'dialogue': 'videos/dialogue_writing_720p.mp4',
     'quotations': 'videos/quotation_comment_720p.mp4',
     'poetry_terms': 'videos/poetry_terms_720p.mp4',
-    'on_his_blindness': 'videos/on_his_blindness_720p.mp4'
+    'on_his_blindness': 'videos/on_his_blindness_720p.mp4',
+    'hamlet_summary': 'v/0f1f6f2d7907.mp4'
   };
   var POSTER_MAP = {
     'hamlet_chars': 'posters/hamlet_characters_720p.jpg',
