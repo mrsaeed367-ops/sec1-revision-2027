@@ -2473,6 +2473,8 @@ async function submitStudentName() {
 
       saveStudentProfileCache(activeCode, savedName, savedSchool, savedPhone);
       if (btn) btn.removeAttribute('data-mode');
+      var gateAfter = document.getElementById('access-gate');
+      if (gateAfter) gateAfter.style.display = '';
       closeNameStep();
       unlockApp(activeCode, savedName);
     } else {
